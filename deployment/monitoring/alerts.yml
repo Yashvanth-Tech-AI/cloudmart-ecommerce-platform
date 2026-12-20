@@ -1,0 +1,117 @@
+groups:
+  - name: ecommerce_application_alerts
+    rules:
+      - alert: MicroserviceDown
+        expr: up{job="fastapi_microservices"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Microservice {{ $labels.service }} is DOWN"
+          description: "{{ $labels.service }} ({{ $labels.instance }}) has failed Prometheus scrapes for > 1 minute."
+
+      - alert: HighHttp5xxErrorRate
+        expr: |
+          sum(rate(ecommerce_http_errors_total{status_class="5xx"}[5m])) by (service)
+          / clamp_min(sum(rate(ecommerce_http_requests_total[5m])) by (service), 0.001) > 0.05
+        for: 3m
+        labels: { severity: critical }
+        annotations:
+          summary: "High HTTP 5xx rate (>5%) on {{ $labels.service }}"
+          description: "Service {{ $labels.service }} is returning >5% server errors over the last 5 minutes."
+
+      - alert: HighApiLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum(rate(ecommerce_http_request_duration_seconds_bucket[5m])) by (le, service)) > 1.0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "High P95 API latency (>1s) on {{ $labels.service }}"
+
+      - alert: AuthBruteForceSpike
+        expr: sum(rate(ecommerce_auth_failures_total[5m])) > 1.0
+        for: 3m
+        labels: { severity: warning }
+        annotations:
+          summary: "Elevated authentication failure rate (>60/min)"
+          description: "Possible credential stuffing or brute-force attack targeting auth-service."
+
+  - name: postgresql_ha_and_backup_alerts
+    rules:
+      - alert: PostgresPrimaryMissing
+        expr: sum(patroni_master) != 1
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "PostgreSQL Patroni cluster has {{ $value }} primaries (expected 1)"
+          description: "Check etcd quorum and patronictl list immediately."
+
+      - alert: PostgresFailoverOccurred
+        expr: changes(patroni_timeline[10m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "PostgreSQL Patroni failover detected (timeline advanced)"
+
+      - alert: PostgresReplicationLagHigh
+        expr: pg_replication_lag > 10
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "PostgreSQL replica {{ $labels.instance }} lag > 10 seconds"
+
+      - alert: PostgresConnectionsExhausted
+        expr: sum(pg_stat_activity_count) by (instance) / pg_settings_max_connections > 0.85
+        for: 3m
+        labels: { severity: critical }
+        annotations:
+          summary: "PostgreSQL active connections > 85% on {{ $labels.instance }}"
+
+      - alert: PostgresDeadlocksDetected
+        expr: increase(pg_stat_database_deadlocks[10m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "Deadlocks detected in PostgreSQL database {{ $labels.datname }}"
+
+      - alert: EtcdQuorumDegraded
+        expr: sum(up{job="etcd"}) < 3
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "etcd quorum member down ({{ $value }}/3 online)"
+
+  - name: redis_rabbitmq_and_host_alerts
+    rules:
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Redis cache node down (product-service in DB fallback mode)"
+
+      - alert: RedisMemoryHigh
+        expr: redis_memory_used_bytes / clamp_min(redis_memory_max_bytes, 1) > 0.85
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Redis memory utilization > 85%"
+
+      - alert: RabbitMQDeadLetterQueueGrowing
+        expr: sum(rabbitmq_queue_messages{queue=~".*\\.dlq"}) > 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Messages detected in RabbitMQ Dead-Letter Queue"
+          description: "Inspect *.dlq queues and notification/user service logs."
+
+      - alert: HostHighCpu
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "High CPU (>85%) on {{ $labels.instance }}"
+
+      - alert: HostDiskSpaceLow
+        expr: (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) < 0.15
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Disk space < 15% remaining on {{ $labels.instance }}"

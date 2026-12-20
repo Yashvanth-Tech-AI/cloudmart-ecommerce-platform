@@ -1,0 +1,27 @@
+[Unit]
+Description=CloudMart Auth Microservice (FastAPI :8001)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ecommerce-auth
+Group=ecommerce-auth
+WorkingDirectory=/opt/ecommerce/auth-service
+EnvironmentFile=/etc/ecommerce/auth-service.env
+ExecStart=/opt/ecommerce/auth-service/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8001 --workers 2 --proxy-headers --forwarded-allow-ips='10.0.0.0/16'
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+StandardOutput=append:/var/log/ecommerce/auth-service.log
+StandardError=append:/var/log/ecommerce/auth-service.err.log
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/ecommerce
+
+[Install]
+WantedBy=multi-user.target

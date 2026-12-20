@@ -1,0 +1,116 @@
+# ==============================================================================
+# Patroni Configuration Template — PostgreSQL 16 HA on Ubuntu 24.04 EC2
+# ==============================================================================
+# Copy to /etc/patroni/patroni.yml (chown postgres:postgres, chmod 0600)
+# Replace placeholders (__NODE_NAME__, __NODE_IP__, __ETCD*_IP__, __*_PASS__)
+# on each PostgreSQL EC2 node (pg-1 AZ-a, pg-2 AZ-b, pg-3 AZ-c).
+# ==============================================================================
+
+scope: ecommerce-pg16-cluster
+namespace: /service/
+name: __NODE_NAME__
+
+restapi:
+  listen: 0.0.0.0:8008
+  connect_address: __NODE_IP__:8008
+
+etcd3:
+  hosts:
+    - __ETCD1_IP__:2379
+    - __ETCD2_IP__:2379
+    - __ETCD3_IP__:2379
+
+bootstrap:
+  dcs:
+    ttl: 30
+    loop_wait: 10
+    retry_timeout: 10
+    maximum_lag_on_failover: 1048576
+    maximum_lag_on_syncnode: -1
+    # Synchronous replication: 1 standby acknowledges WAL commit (RPO=0 on failover).
+    # synchronous_mode_strict=false prevents total write outage if ALL standbys fail simultaneously
+    # (paired with critical Prometheus alert PostgresSyncReplicaDown).
+    synchronous_mode: true
+    synchronous_mode_strict: false
+    synchronous_node_count: 1
+    postgresql:
+      use_pg_rewind: true
+      use_slots: true
+      parameters:
+        max_connections: 200
+        shared_buffers: 512MB
+        effective_cache_size: 1536MB
+        work_mem: 8MB
+        maintenance_work_mem: 128MB
+        wal_level: replica
+        wal_log_hints: on
+        wal_compression: zstd
+        max_wal_senders: 10
+        max_replication_slots: 10
+        hot_standby: on
+        hot_standby_feedback: on
+        archive_mode: on
+        archive_command: "pgbackrest --stanza=ecommerce archive-push %p"
+        archive_timeout: 300
+        password_encryption: scram-sha-256
+        ssl: on
+        ssl_cert_file: /etc/postgresql/16/certs/server.crt
+        ssl_key_file: /etc/postgresql/16/certs/server.key
+        ssl_min_protocol_version: TLSv1.2
+        shared_preload_libraries: "pg_stat_statements,pgaudit"
+        pgaudit.log: "ddl,role,misc_set"
+        log_connections: on
+        log_disconnections: on
+        log_min_duration_statement: 1000
+        log_checkpoints: on
+        log_lock_waits: on
+        deadlock_timeout: 1s
+        statement_timeout: 30000
+        idle_in_transaction_session_timeout: 60000
+
+  initdb:
+    - encoding: UTF8
+    - data-checksums
+
+  pg_hba:
+    # Local admin socket
+    - local   all             postgres                                peer
+    - hostssl all             postgres        127.0.0.1/32            scram-sha-256
+    # Replication between PostgreSQL nodes inside Private DB Subnets ONLY
+    - hostssl replication     replicator      10.0.30.0/24            scram-sha-256
+    - hostssl replication     replicator      10.0.31.0/24            scram-sha-256
+    - hostssl replication     replicator      10.0.32.0/24            scram-sha-256
+    # PgBouncer / HAProxy / Monitoring inside VPC ONLY (TLS mandatory)
+    - hostssl all             all             10.0.0.0/16             scram-sha-256
+    # Reject all plaintext TCP connections
+    - hostnossl all           all             0.0.0.0/0               reject
+
+postgresql:
+  listen: 0.0.0.0:5432
+  connect_address: __NODE_IP__:5432
+  data_dir: /var/lib/postgresql/16/patroni
+  bin_dir: /usr/lib/postgresql/16/bin
+  pgpass: /var/lib/postgresql/.pgpass_patroni
+  authentication:
+    replication:
+      username: replicator
+      password: __REPLICATOR_PASS__
+    superuser:
+      username: postgres
+      password: __POSTGRES_SUPER_PASS__
+    rewind:
+      username: replicator
+      password: __REPLICATOR_PASS__
+  parameters:
+    unix_socket_directories: "/var/run/postgresql"
+
+watchdog:
+  mode: automatic
+  device: /dev/watchdog
+  safety_margin: 5
+
+tags:
+  nofailover: false
+  noloadbalance: false
+  clonefrom: false
+  nosync: false

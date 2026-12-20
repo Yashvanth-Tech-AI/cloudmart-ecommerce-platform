@@ -1,0 +1,25 @@
+# ==============================================================================
+# etcd 3.5+ Configuration Template (3-Node Quorum across AZ-a, AZ-b, AZ-c)
+# ==============================================================================
+# Copy to /etc/etcd/etcd.conf.yml (chown etcd:etcd, chmod 0600)
+# Replace __ETCD_NAME__, __NODE_IP__, __ETCD1_IP__, __ETCD2_IP__, __ETCD3_IP__.
+# ==============================================================================
+
+name: '__ETCD_NAME__'
+data-dir: '/var/lib/etcd/default'
+
+listen-peer-urls: 'http://__NODE_IP__:2380'
+listen-client-urls: 'http://__NODE_IP__:2379,http://127.0.0.1:2379'
+
+initial-advertise-peer-urls: 'http://__NODE_IP__:2380'
+advertise-client-urls: 'http://__NODE_IP__:2379'
+
+initial-cluster: 'etcd-1=http://__ETCD1_IP__:2380,etcd-2=http://__ETCD2_IP__:2380,etcd-3=http://__ETCD3_IP__:2380'
+initial-cluster-token: 'ecommerce-pg16-etcd-quorum-v1'
+initial-cluster-state: 'new'
+
+enable-v2: false
+auto-compaction-retention: '1'
+quota-backend-bytes: 4294967296
+heartbeat-interval: 100
+election-timeout: 1000

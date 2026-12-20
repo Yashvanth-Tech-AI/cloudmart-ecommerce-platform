@@ -1,0 +1,29 @@
+[Unit]
+Description=CloudMart Next.js Storefront & BFF Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ecommerce-web
+Group=ecommerce-web
+WorkingDirectory=/opt/ecommerce/frontend
+EnvironmentFile=/etc/ecommerce/frontend.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm run start
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+StandardOutput=append:/var/log/ecommerce/frontend.log
+StandardError=append:/var/log/ecommerce/frontend.err.log
+
+# Systemd Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/ecommerce /opt/ecommerce/frontend/.next/cache
+
+[Install]
+WantedBy=multi-user.target

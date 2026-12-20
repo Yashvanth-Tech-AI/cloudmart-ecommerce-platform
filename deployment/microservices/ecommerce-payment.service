@@ -1,0 +1,27 @@
+[Unit]
+Description=CloudMart Payment Microservice (FastAPI :8007)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ecommerce-payment
+Group=ecommerce-payment
+WorkingDirectory=/opt/ecommerce/payment-service
+EnvironmentFile=/etc/ecommerce/payment-service.env
+ExecStart=/opt/ecommerce/payment-service/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8007 --workers 2 --proxy-headers --forwarded-allow-ips='10.0.0.0/16'
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+StandardOutput=append:/var/log/ecommerce/payment-service.log
+StandardError=append:/var/log/ecommerce/payment-service.err.log
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/ecommerce
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,59 @@
+{
+  "notes": "Attach separate least-privilege IAM Instance Profiles to each EC2 tier. Always include AmazonSSMManagedInstanceCore for SSM Session Manager (no public SSH).",
+  "roles": {
+    "CloudMartWebAndAppRole": {
+      "managed_policies": [
+        "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore",
+        "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+      ],
+      "inline_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "ReadServiceSecretsOnly",
+            "Effect": "Allow",
+            "Action": [
+              "ssm:GetParameter",
+              "ssm:GetParametersByPath",
+              "secretsmanager:GetSecretValue"
+            ],
+            "Resource": [
+              "arn:aws:ssm:REGION:ACCOUNT_ID:parameter/cloudmart/*",
+              "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:cloudmart/*"
+            ]
+          }
+        ]
+      }
+    },
+    "CloudMartPostgresBackupRole": {
+      "managed_policies": [
+        "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore",
+        "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+      ],
+      "inline_policy": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Sid": "PgBackRestS3RepositoryAccess",
+            "Effect": "Allow",
+            "Action": [
+              "s3:ListBucket",
+              "s3:GetBucketLocation"
+            ],
+            "Resource": "arn:aws:s3:::ecommerce-pg-backups-ACCOUNT_ID"
+          },
+          {
+            "Sid": "PgBackRestS3ObjectAccess",
+            "Effect": "Allow",
+            "Action": [
+              "s3:GetObject",
+              "s3:PutObject",
+              "s3:DeleteObject"
+            ],
+            "Resource": "arn:aws:s3:::ecommerce-pg-backups-ACCOUNT_ID/pgbackrest/ecommerce/*"
+          }
+        ]
+      }
+    }
+  }
+}

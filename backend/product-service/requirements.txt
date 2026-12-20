@@ -1,0 +1,12 @@
+-e ../../shared
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+pydantic>=2.9.0,<3.0.0
+pydantic-settings>=2.6.0,<3.0.0
+sqlalchemy>=2.0.35,<2.1.0
+alembic>=1.13.3,<2.0.0
+psycopg[binary]>=3.2.3,<4.0.0
+PyJWT[crypto]>=2.9.0,<3.0.0
+redis>=5.2.0,<6.0.0
+aio-pika>=9.4.3,<10.0.0
+prometheus-client>=0.21.0,<1.0.0

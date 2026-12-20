@@ -1,0 +1,429 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes float-orb {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(12px, -14px, 0) scale(1.06);
+  }
+}
+
+.card-3d-lift {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 240ms ease;
+  transform-style: preserve-3d;
+}
+.card-3d-lift:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 20px 35px -15px rgba(15, 23, 42, 0.22), 0 8px 16px -8px rgba(15, 23, 42, 0.1);
+}
+
+.animate-float-orb {
+  animation: float-orb 7s ease-in-out infinite;
+}
+
+@keyframes check-circle-draw {
+  0% {
+    stroke-dashoffset: 240;
+    opacity: 0.3;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes check-mark-draw {
+  0% {
+    stroke-dashoffset: 70;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes pop-spring {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+@keyframes float-twinkle {
+  0%, 100% {
+    transform: translateY(0px) scale(0.85) rotate(0deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(-7px) scale(1.2) rotate(18deg);
+    opacity: 1;
+  }
+}
+
+@keyframes slide-up-fade {
+  0% {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes error-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  15%, 45% {
+    transform: translateX(-7px);
+  }
+  30%, 60% {
+    transform: translateX(7px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+  90% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes cross-line-draw {
+  0% {
+    stroke-dashoffset: 55;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.animate-check-circle {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: check-circle-draw 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-check-mark {
+  stroke-dasharray: 70;
+  stroke-dashoffset: 70;
+  animation: check-mark-draw 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.42s forwards;
+}
+
+.animate-cross-line-1 {
+  stroke-dasharray: 55;
+  stroke-dashoffset: 55;
+  animation: cross-line-draw 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.38s forwards;
+}
+
+.animate-cross-line-2 {
+  stroke-dasharray: 55;
+  stroke-dashoffset: 55;
+  animation: cross-line-draw 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.58s forwards;
+}
+
+.animate-error-shake {
+  animation: error-shake 0.55s ease-in-out 0.72s both;
+}
+
+.animate-pop-spring {
+  animation: pop-spring 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-shimmer {
+  animation: shimmer-sweep 2.8s ease-in-out infinite;
+}
+
+.animate-twinkle {
+  animation: float-twinkle 2.2s ease-in-out infinite;
+}
+
+.animate-slide-up {
+  animation: slide-up-fade 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-check-circle,
+  .animate-check-mark,
+  .animate-cross-line-1,
+  .animate-cross-line-2,
+  .animate-error-shake,
+  .animate-pop-spring,
+  .animate-pulse-ring,
+  .animate-shimmer,
+  .animate-twinkle,
+  .animate-slide-up {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+}
+
+/* ============================================================================
+   Complete Application Dark Mode Design System (html.dark)
+   Provides high-contrast obsidian/slate surfaces across all 18 screens while
+   leaving Light Mode 100% untouched.
+   ============================================================================ */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #0b1120;
+  color: #f1f5f9;
+}
+
+/* Page canvas backgrounds */
+html.dark .bg-slate-50,
+html.dark .bg-gray-50,
+html.dark .bg-slate-100,
+html.dark .bg-gray-100 {
+  background-color: #131c2e;
+}
+
+html.dark .from-slate-100 {
+  --tw-gradient-from: #0b1120 var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(11 17 32 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+html.dark .via-gray-50 {
+  --tw-gradient-to: rgb(15 23 42 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), #0f172a var(--tw-gradient-via-position), var(--tw-gradient-to);
+}
+
+html.dark .to-slate-100 {
+  --tw-gradient-to: #0b1120 var(--tw-gradient-to-position);
+}
+
+/* Elevated Cards & Surfaces */
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90 {
+  background-color: #111a2e;
+}
+
+html.dark .bg-slate-50\/90 {
+  background-color: #162138;
+}
+
+html.dark .bg-gray-200 {
+  background-color: #1e293b;
+}
+
+/* Borders & Dividers */
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark .border-gray-200\/90,
+html.dark .border-gray-200\/80,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80 {
+  border-color: #1f2d47;
+}
+
+html.dark .border-gray-300 {
+  border-color: #334155;
+}
+
+html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b;
+}
+
+/* Text Hierarchy */
+html.dark .text-gray-900,
+html.dark .text-slate-900 {
+  color: #f8fafc;
+}
+
+html.dark .text-gray-800,
+html.dark .text-slate-800 {
+  color: #e2e8f0;
+}
+
+html.dark .text-gray-700,
+html.dark .text-slate-700 {
+  color: #cbd5e1;
+}
+
+html.dark .text-gray-600,
+html.dark .text-slate-600 {
+  color: #94a3b8;
+}
+
+html.dark .text-gray-500,
+html.dark .text-gray-400 {
+  color: #94a3b8;
+}
+
+html.dark .text-brand-teal {
+  color: #38bdf8;
+}
+
+html.dark .hover\:text-brand-teal:hover {
+  color: #7dd3fc;
+}
+
+/* Keep crisp dark text on bright amber CTA buttons */
+html.dark .bg-brand-amber .text-brand-navy,
+html.dark .bg-brand-amber.text-brand-navy,
+html.dark .from-brand-amber.text-brand-navy {
+  color: #0f172a;
+}
+
+/* Interactive Hover Surfaces */
+html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-white:hover {
+  background-color: #1b2842;
+}
+
+html.dark .hover\:bg-amber-50:hover {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+html.dark .hover\:bg-rose-50:hover {
+  background-color: rgba(244, 63, 94, 0.16);
+}
+
+/* Form Controls */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #0d1526;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b;
+}
+
+html.dark input:disabled {
+  background-color: #162033;
+  color: #94a3b8;
+}
+
+/* Tinted Status Pills & Alerts */
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100,
+html.dark .bg-emerald-200 {
+  background-color: rgba(16, 185, 129, 0.16);
+}
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-900 {
+  color: #6ee7b7;
+}
+html.dark .border-emerald-200,
+html.dark .border-emerald-300 {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/50,
+html.dark .bg-amber-100,
+html.dark .bg-amber-200 {
+  background-color: rgba(245, 158, 11, 0.16);
+}
+html.dark .text-amber-700,
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fcd34d;
+}
+html.dark .border-amber-200,
+html.dark .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-100,
+html.dark .bg-red-50 {
+  background-color: rgba(244, 63, 94, 0.16);
+}
+html.dark .text-rose-700,
+html.dark .text-rose-800,
+html.dark .text-red-700 {
+  color: #fda4af;
+}
+html.dark .border-rose-200,
+html.dark .border-red-200 {
+  border-color: rgba(244, 63, 94, 0.35);
+}
+
+html.dark .bg-sky-50,
+html.dark .bg-sky-100,
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-100 {
+  background-color: rgba(56, 189, 248, 0.15);
+}
+html.dark .text-sky-800,
+html.dark .text-indigo-800,
+html.dark .text-indigo-900 {
+  color: #7dd3fc;
+}
+html.dark .border-sky-200,
+html.dark .border-indigo-200 {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+/* Enhanced 3D Lift Glow in Dark Mode */
+html.dark .card-3d-lift:hover {
+  box-shadow: 0 22px 42px -14px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 153, 0, 0.35);
+}
+
+/* Keep White Circle Backing Crisp on Order Celebration & Failure Icons */
+html.dark .\!bg-white {
+  background-color: #ffffff !important;
+}

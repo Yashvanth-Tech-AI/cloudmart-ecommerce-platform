@@ -1,0 +1,106 @@
+# ==============================================================================
+# Prometheus Configuration — Full-Stack AWS 3-Tier Observability
+# Copy to /etc/prometheus/prometheus.yml on Monitoring EC2
+# Replace hostnames / private IPs to match your VPC Private Hosted Zone.
+# ==============================================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: "production"
+    platform: "cloudmart-ecommerce"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["127.0.0.1:9093"]
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+
+  # EC2 System Metrics (Node Exporter :9100 across all tiers)
+  - job_name: "ec2_nodes"
+    static_configs:
+      - targets:
+          - "web1.internal.local:9100"
+          - "web2.internal.local:9100"
+          - "app1.internal.local:9100"
+          - "app2.internal.local:9100"
+          - "db-router1.internal.local:9100"
+          - "pg1.internal.local:9100"
+          - "pg2.internal.local:9100"
+          - "pg3.internal.local:9100"
+          - "etcd1.internal.local:9100"
+          - "etcd2.internal.local:9100"
+          - "etcd3.internal.local:9100"
+          - "redis.internal.local:9100"
+          - "rabbitmq.internal.local:9100"
+
+  # Eight Independent FastAPI Microservices (/metrics)
+  - job_name: "fastapi_microservices"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["auth.internal.local:8001"]
+        labels: { service: "auth-service" }
+      - targets: ["user.internal.local:8002"]
+        labels: { service: "user-service" }
+      - targets: ["product.internal.local:8003"]
+        labels: { service: "product-service" }
+      - targets: ["cart.internal.local:8004"]
+        labels: { service: "cart-service" }
+      - targets: ["order.internal.local:8005"]
+        labels: { service: "order-service" }
+      - targets: ["inventory.internal.local:8006"]
+        labels: { service: "inventory-service" }
+      - targets: ["payment.internal.local:8007"]
+        labels: { service: "payment-service" }
+      - targets: ["notification.internal.local:8008"]
+        labels: { service: "notification-service" }
+
+  # PostgreSQL 16 + Patroni Exporters
+  - job_name: "postgresql"
+    static_configs:
+      - targets:
+          - "pg1.internal.local:9187"
+          - "pg2.internal.local:9187"
+          - "pg3.internal.local:9187"
+
+  - job_name: "patroni"
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - "pg1.internal.local:8008"
+          - "pg2.internal.local:8008"
+          - "pg3.internal.local:8008"
+
+  # etcd Quorum Metrics
+  - job_name: "etcd"
+    static_configs:
+      - targets:
+          - "etcd1.internal.local:2379"
+          - "etcd2.internal.local:2379"
+          - "etcd3.internal.local:2379"
+
+  # HAProxy & PgBouncer Metrics
+  - job_name: "haproxy"
+    static_configs:
+      - targets: ["db-router1.internal.local:8404"]
+
+  - job_name: "pgbouncer"
+    static_configs:
+      - targets: ["db-router1.internal.local:9127"]
+
+  # Redis & RabbitMQ Metrics
+  - job_name: "redis"
+    static_configs:
+      - targets: ["redis.internal.local:9121"]
+
+  - job_name: "rabbitmq"
+    static_configs:
+      - targets: ["rabbitmq.internal.local:15692"]

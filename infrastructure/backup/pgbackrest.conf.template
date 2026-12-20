@@ -1,0 +1,36 @@
+# ==============================================================================
+# pgBackRest Configuration Template — Encrypted S3 Backups & WAL Archiving
+# Copy to /etc/pgbackrest/pgbackrest.conf (chown postgres:postgres, chmod 0640)
+# Uses the EC2 IAM Instance Role (repo1-s3-key-type=auto) — zero static AWS keys!
+# ==============================================================================
+
+[global]
+repo1-type=s3
+repo1-s3-bucket=__PGBACKREST_S3_BUCKET__
+repo1-s3-endpoint=s3.__AWS_REGION__.amazonaws.com
+repo1-s3-region=__AWS_REGION__
+repo1-s3-key-type=auto
+repo1-path=/pgbackrest/ecommerce
+repo1-cipher-type=aes-256-cbc
+repo1-cipher-pass=__PGBACKREST_CIPHER_PASS__
+
+# Retention: 4 weekly full backups + 14 daily differentials (28-day PITR window)
+repo1-retention-full=4
+repo1-retention-diff=14
+repo1-retention-archive-type=full
+repo1-retention-archive=4
+
+compress-type=zst
+compress-level=3
+process-max=2
+start-fast=y
+stop-auto=y
+archive-async=y
+spool-path=/var/spool/pgbackrest
+log-level-console=info
+log-level-file=detail
+
+[ecommerce]
+pg1-path=/var/lib/postgresql/16/patroni
+pg1-port=5432
+pg1-socket-path=/var/run/postgresql

@@ -1,0 +1,104 @@
+{
+  "vhosts": [
+    { "name": "/ecommerce" }
+  ],
+  "exchanges": [
+    {
+      "name": "ecommerce.events",
+      "vhost": "/ecommerce",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "ecommerce.dlx",
+      "vhost": "/ecommerce",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "ecommerce.retry",
+      "vhost": "/ecommerce",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "notification.events.q",
+      "vhost": "/ecommerce",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "ecommerce.dlx",
+        "x-dead-letter-routing-key": "notification.events.dlq"
+      }
+    },
+    {
+      "name": "notification.events.retry.q",
+      "vhost": "/ecommerce",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.events.q"
+      }
+    },
+    {
+      "name": "notification.events.dlq",
+      "vhost": "/ecommerce",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "user.registration.q",
+      "vhost": "/ecommerce",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "ecommerce.dlx",
+        "x-dead-letter-routing-key": "user.registration.dlq"
+      }
+    },
+    {
+      "name": "user.registration.retry.q",
+      "vhost": "/ecommerce",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "user.registration.q"
+      }
+    },
+    {
+      "name": "user.registration.dlq",
+      "vhost": "/ecommerce",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    { "source": "ecommerce.events", "vhost": "/ecommerce", "destination": "notification.events.q", "destination_type": "queue", "routing_key": "auth.user.registered", "arguments": {} },
+    { "source": "ecommerce.events", "vhost": "/ecommerce", "destination": "notification.events.q", "destination_type": "queue", "routing_key": "auth.password.reset_requested", "arguments": {} },
+    { "source": "ecommerce.events", "vhost": "/ecommerce", "destination": "notification.events.q", "destination_type": "queue", "routing_key": "order.*", "arguments": {} },
+    { "source": "ecommerce.events", "vhost": "/ecommerce", "destination": "notification.events.q", "destination_type": "queue", "routing_key": "payment.*", "arguments": {} },
+    { "source": "ecommerce.events", "vhost": "/ecommerce", "destination": "notification.events.q", "destination_type": "queue", "routing_key": "inventory.low_stock", "arguments": {} },
+    { "source": "ecommerce.events", "vhost": "/ecommerce", "destination": "user.registration.q", "destination_type": "queue", "routing_key": "auth.user.registered", "arguments": {} },
+    { "source": "ecommerce.dlx", "vhost": "/ecommerce", "destination": "notification.events.dlq", "destination_type": "queue", "routing_key": "notification.events.dlq", "arguments": {} },
+    { "source": "ecommerce.dlx", "vhost": "/ecommerce", "destination": "user.registration.dlq", "destination_type": "queue", "routing_key": "user.registration.dlq", "arguments": {} },
+    { "source": "ecommerce.retry", "vhost": "/ecommerce", "destination": "notification.events.retry.q", "destination_type": "queue", "routing_key": "notification.events.retry.q", "arguments": {} },
+    { "source": "ecommerce.retry", "vhost": "/ecommerce", "destination": "user.registration.retry.q", "destination_type": "queue", "routing_key": "user.registration.retry.q", "arguments": {} }
+  ]
+}

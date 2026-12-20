@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INSIDE CLOUDMART: Journey of a Customer Request Through 17 AWS EC2 Instances</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root { --background: #060b16; --card: #0f172a; --content: #131f38; --border: #1f2e4d; --foreground: #f8fafc; --muted-foreground: #94a3b8; }
+    .stage-viewport {
+      perspective: 1400px;
+      overflow: hidden;
+    }
+    .camera-rig {
+      transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center center;
+      will-change: transform;
+    }
+    .node-box {
+      cursor: pointer;
+      transition: opacity 350ms ease, filter 350ms ease;
+    }
+    .node-box:hover {
+      filter: brightness(1.12);
+    }
+    .node-dimmed {
+      opacity: 0.28;
+    }
+    .node-active {
+      opacity: 1;
+      filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.65));
+    }
+    .node-failed {
+      opacity: 1;
+      filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.9));
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      70% { transform: scale(1.12); opacity: 0; }
+      100% { transform: scale(1.12); opacity: 0; }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -36; }
+    }
+    .wire-active {
+      stroke-dasharray: 9 6;
+      animation: dashFlow 0.9s linear infinite;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(85px) rotate(360deg); opacity: 0; }
+    }
+    .confetti-dot {
+      animation: confettiFall 1.9s ease-in infinite;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-[1520px] mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- CINEMA DOCUMENTARY HEADER -->
+    <header class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider">
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-500 border border-amber-500/40">Interactive Technical Documentary</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-500 border border-sky-500/30">17 Native Ubuntu 24.04 EC2s</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">No Docker · No K8s · No RDS</span>
+          </div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight leading-snug">
+            INSIDE CLOUDMART: THE COMPLETE JOURNEY OF A CUSTOMER REQUEST THROUGH 17 AWS EC2 INSTANCES
+          </h1>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Understanding Every AWS Component, Every Network Hop, Every Microservice, Every Database Query and Every Infrastructure Interaction.
+          </p>
+        </div>
+
+        <!-- TRANSPORT CONTROLS -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-prev" class="px-3 py-2 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--content)] hover:opacity-85 transition" title="Previous Scene">
+            ⏮ Prev
+          </button>
+          <button id="btn-play" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 hover:bg-amber-400 shadow transition flex items-center gap-1.5">
+            ▶ Play Documentary
+          </button>
+          <button id="btn-next" class="px-3 py-2 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--content)] hover:opacity-85 transition" title="Next Scene">
+            Next ⏭
+          </button>
+          <button id="btn-voice" class="px-3 py-2 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--content)] hover:opacity-85 transition" title="Toggle Indian-English Voice Narration">
+            🔊 Voice (en-IN): ON
+          </button>
+          <button id="btn-3d" class="px-3 py-2 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--content)] hover:opacity-85 transition" title="Toggle 3D Camera Perspective">
+            🎥 3D Cam: ON
+          </button>
+          <select id="sel-speed" aria-label="Narration Speed" class="px-2.5 py-2 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)]">
+            <option value="0.85">0.85x Slow</option>
+            <option value="1" selected>1.0x Normal</option>
+            <option value="1.2">1.2x Fast</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- PACKET COLOR LEGEND -->
+      <div class="mt-3 pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="font-bold text-[var(--muted-foreground)]">Packet Legend:</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-[0_0_8px_#3b82f6]"></span>HTTP Request</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></span>Success Response</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500 shadow-[0_0_8px_#a855f7]"></span>Database Query</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-500 shadow-[0_0_8px_#f97316]"></span>Async RabbitMQ</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>Failure / Failover</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400 shadow-[0_0_8px_#facc15]"></span>Security / Auth</span>
+        </div>
+        <div id="scene-counter" class="font-mono font-bold text-amber-500">SCENE 01 / 20</div>
+      </div>
+    </header>
+
+    <!-- MAIN CINEMA GRID -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT/CENTER: 3D ANIMATED AWS INFRASTRUCTURE STAGE (8 COLS) -->
+      <section class="xl:col-span-8 rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden shadow-sm">
+        <!-- Scene Banner Bar -->
+        <div class="px-4 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--content)]">
+          <div class="min-w-0">
+            <div id="stage-scene-kicker" class="text-xs font-bold uppercase tracking-wider text-amber-500">Scene 1 · Complete Infrastructure Reveal</div>
+            <h2 id="stage-scene-title" class="text-sm sm:text-base font-extrabold truncate">Zooming Into cloudmart-vpc (10.0.0.0/16) Across 3 Availability Zones</h2>
+          </div>
+          <!-- Scene Interactive Controls Slot -->
+          <div id="scene-actions" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- 3D SVG Infrastructure Canvas -->
+        <div class="relative stage-viewport bg-[#070d19] select-none">
+          <!-- Alex's Live Browser / Telemetry Mini-HUD -->
+          <div id="alex-hud" class="absolute top-3 left-3 z-20 max-w-[275px] rounded-xl bg-slate-950/90 border border-slate-700/80 backdrop-blur-md p-2.5 text-slate-100 shadow-2xl text-xs">
+            <div class="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-800">
+              <div class="flex items-center gap-1.5 font-bold text-amber-400">
+                <span>👤</span>
+                <span id="hud-actor">Alex's Browser</span>
+              </div>
+              <span id="hud-badge" class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono text-[11px]">LIVE</span>
+            </div>
+            <div id="hud-body" class="text-slate-200 leading-relaxed"></div>
+          </div>
+
+          <!-- Interactive Camera Rig -->
+          <div id="camera-rig" class="camera-rig w-full overflow-x-auto">
+            <svg id="arch-svg" viewBox="0 0 1180 680" class="w-full min-w-[760px] h-auto block" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <filter id="glowBlue" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <filter id="glowStrong" x="-60%" y="-60%" width="220%" height="220%">
+                  <feGaussianBlur stdDeviation="5.5" result="blur" />
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <linearGradient id="vpcGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0f172a"/>
+                  <stop offset="100%" stop-color="#09101f"/>
+                </linearGradient>
+                <pattern id="gridDots" width="24" height="24" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="0.8" fill="#1e293b"/>
+                </pattern>
+              </defs>
+
+              <!-- Deep Cinema Background -->
+              <rect width="1180" height="680" fill="#070d19"/>
+              <rect width="1180" height="680" fill="url(#gridDots)"/>
+
+              <!-- ==================== EXTERNAL LAYER (TOP & RIGHT) ==================== -->
+              <!-- Alex Browser -->
+              <g id="node-browser" class="node-box" data-comp="browser" transform="translate(260, 12)">
+                <rect width="148" height="52" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>
+                <text x="74" y="23" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">Alex's Browser</text>
+                <text x="74" y="40" text-anchor="middle" fill="#7dd3fc" font-size="12">https://shop...</text>
+              </g>
+
+              <!-- Route 53 + ACM -->
+              <g id="node-route53" class="node-box" data-comp="route53" transform="translate(450, 12)">
+                <rect width="190" height="52" rx="10" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.6"/>
+                <text x="95" y="23" text-anchor="middle" fill="#e0e7ff" font-size="12" font-weight="700">Route 53 + ACM TLS 1.3</text>
+                <text x="95" y="40" text-anchor="middle" fill="#a5b4fc" font-size="12">shop.yourdomain.com</text>
+              </g>
+
+              <!-- Internet Gateway -->
+              <g id="node-igw" class="node-box" data-comp="igw" transform="translate(682, 12)">
+                <rect width="150" height="52" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.6"/>
+                <text x="75" y="23" text-anchor="middle" fill="#d1fae5" font-size="12" font-weight="700">cloudmart-igw</text>
+                <text x="75" y="40" text-anchor="middle" fill="#6ee7b7" font-size="12">Internet Gateway</text>
+              </g>
+
+              <!-- Admin + SSM Session Manager -->
+              <g id="node-ssm" class="node-box" data-comp="ssm" transform="translate(888, 12)">
+                <rect width="268" height="52" rx="10" fill="#3b0764" stroke="#e879f9" stroke-width="1.6"/>
+                <text x="134" y="23" text-anchor="middle" fill="#fae8ff" font-size="12" font-weight="700">Admin → AWS SSM Session Mgr</text>
+                <text x="134" y="40" text-anchor="middle" fill="#f0abfc" font-size="12">Port Fwd · Zero SSH :22</text>
+              </g>
+
+              <!-- ==================== AWS VPC CONTAINER ==================== -->
+              <rect x="20" y="84" width="992" height="580" rx="16" fill="url(#vpcGrad)" stroke="#334155" stroke-width="2"/>
+              <text x="36" y="106" fill="#f8fafc" font-size="13" font-weight="800">AWS VPC: cloudmart-vpc (10.0.0.0/16) — AZ-a | AZ-b | AZ-c (Native Ubuntu 24.04 LTS · 17 EC2s)</text>
+
+              <!-- Subtle AZ Background Columns -->
+              <rect x="32" y="114" width="318" height="540" rx="8" fill="#0f172a" fill-opacity="0.35" stroke="#1e293b" stroke-dasharray="5 5"/>
+              <text x="42" y="646" fill="#64748b" font-size="12" font-weight="700">AZ-a</text>
+              <rect x="358" y="114" width="318" height="540" rx="8" fill="#0f172a" fill-opacity="0.35" stroke="#1e293b" stroke-dasharray="5 5"/>
+              <text x="368" y="646" fill="#64748b" font-size="12" font-weight="700">AZ-b</text>
+              <rect x="684" y="114" width="316" height="540" rx="8" fill="#0f172a" fill-opacity="0.35" stroke="#1e293b" stroke-dasharray="5 5"/>
+              <text x="694" y="646" fill="#64748b" font-size="12" font-weight="700">AZ-c / Shared</text>
+
+              <!-- ==================== PUBLIC SUBNETS BAND ==================== -->
+              <rect x="36" y="118" width="960" height="72" rx="10" fill="#052e16" fill-opacity="0.55" stroke="#15803d" stroke-width="1.3"/>
+              <text x="48" y="135" fill="#86efac" font-size="12" font-weight="700">Public Subnets: sub-public-a (10.0.0.0/24) | sub-public-b (10.0.1.0/24) — rt-public: 0.0.0.0/0 → igw</text>
+
+              <!-- Public ALB -->
+              <g id="node-public-alb" class="node-box" data-comp="public-alb" transform="translate(215, 142)">
+                <rect width="275" height="42" rx="8" fill="#0f172a" stroke="#4ade80" stroke-width="1.8"/>
+                <text x="137" y="19" text-anchor="middle" fill="#f0fdf4" font-size="12" font-weight="700">ecommerce-public-alb (HTTPS :443)</text>
+                <text x="137" y="34" text-anchor="middle" fill="#86efac" font-size="12">sg-public-alb → tg-web-tier (/healthz)</text>
+              </g>
+
+              <!-- NAT Gateway -->
+              <g id="node-nat-gw" class="node-box" data-comp="nat-gw" transform="translate(650, 142)">
+                <rect width="250" height="42" rx="8" fill="#0f172a" stroke="#22c55e" stroke-width="1.6"/>
+                <text x="125" y="19" text-anchor="middle" fill="#f0fdf4" font-size="12" font-weight="700">cloudmart-nat-a (NAT Gateway)</text>
+                <text x="125" y="34" text-anchor="middle" fill="#86efac" font-size="12">Outbound Internet Only · EIP</text>
+              </g>
+
+              <!-- ==================== TIER 1: PRIVATE WEB SUBNETS ==================== -->
+              <rect x="36" y="200" width="960" height="74" rx="10" fill="#0c4a6e" fill-opacity="0.35" stroke="#0284c7" stroke-width="1.3"/>
+              <text x="48" y="217" fill="#7dd3fc" font-size="12" font-weight="700">Tier 1 Private Web: sub-web-a (10.0.10.0/24) | sub-web-b (10.0.11.0/24) — ASG: asg-web-tier (Min 2 / Max 6)</text>
+
+              <!-- web-1 -->
+              <g id="node-web-1" class="node-box" data-comp="web-1" transform="translate(80, 224)">
+                <rect width="280" height="42" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+                <text x="140" y="19" text-anchor="middle" fill="#f0f9ff" font-size="12" font-weight="700">web-1 (AZ-a) · sg-web-tier</text>
+                <text x="140" y="35" text-anchor="middle" fill="#7dd3fc" font-size="12">Nginx :80 → Next.js + BFF :3000</text>
+              </g>
+
+              <!-- web-2 -->
+              <g id="node-web-2" class="node-box" data-comp="web-2" transform="translate(415, 224)">
+                <rect width="280" height="42" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+                <text x="140" y="19" text-anchor="middle" fill="#f0f9ff" font-size="12" font-weight="700">web-2 (AZ-b) · sg-web-tier</text>
+                <text x="140" y="35" text-anchor="middle" fill="#7dd3fc" font-size="12">Nginx :80 → Next.js + BFF :3000</text>
+              </g>
+
+              <!-- ==================== INTERNAL ALB ROUTING BAR ==================== -->
+              <rect x="36" y="284" width="960" height="58" rx="10" fill="#451a03" fill-opacity="0.55" stroke="#d97706" stroke-width="1.4"/>
+              <g id="node-internal-alb" class="node-box" data-comp="internal-alb" transform="translate(150, 291)">
+                <rect width="585" height="44" rx="8" fill="#1c1917" stroke="#f59e0b" stroke-width="2"/>
+                <text x="292" y="19" text-anchor="middle" fill="#fef3c7" font-size="12" font-weight="800">ecommerce-internal-alb (HTTP :80 · Private Only · sg-internal-alb)</text>
+                <text x="292" y="36" text-anchor="middle" fill="#fcd34d" font-size="12">internal-ecommerce-alb.internal.local · 8 Path Rules (/api/auth/* → /api/notifications/*)</text>
+              </g>
+
+              <!-- ==================== TIER 2: PRIVATE APP SUBNETS ==================== -->
+              <rect x="36" y="352" width="960" height="148" rx="10" fill="#1e1b4b" fill-opacity="0.45" stroke="#6366f1" stroke-width="1.3"/>
+              <text x="48" y="369" fill="#c7d2fe" font-size="12" font-weight="700">Tier 2 Private App: sub-app-a (10.0.20.0/24) | sub-app-b (10.0.21.0/24) — 8 Dedicated Microservice EC2s + Cache + Queue + Monitoring</text>
+
+              <!-- Row 1 of 8 Microservice EC2s -->
+              <g id="node-auth-ec2" class="node-box" data-comp="auth-ec2" transform="translate(48, 378)">
+                <rect width="154" height="50" rx="8" fill="#0f172a" stroke="#facc15" stroke-width="1.6"/>
+                <text x="77" y="21" text-anchor="middle" fill="#fef9c3" font-size="12" font-weight="700">auth-ec2 (AZ-a)</text>
+                <text x="77" y="39" text-anchor="middle" fill="#fde047" font-size="12">:8001 · RS256 Key</text>
+              </g>
+              <g id="node-user-ec2" class="node-box" data-comp="user-ec2" transform="translate(212, 378)">
+                <rect width="154" height="50" rx="8" fill="#0f172a" stroke="#818cf8" stroke-width="1.6"/>
+                <text x="77" y="21" text-anchor="middle" fill="#e0e7ff" font-size="12" font-weight="700">user-ec2 (AZ-b)</text>
+                <text x="77" y="39" text-anchor="middle" fill="#a5b4fc" font-size="12">:8002 · Profiles</text>
+              </g>
+              <g id="node-product-ec2" class="node-box" data-comp="product-ec2" transform="translate(376, 378)">
+                <rect width="160" height="50" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>
+                <text x="80" y="21" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">product-ec2 (AZ-a)</text>
+                <text x="80" y="39" text-anchor="middle" fill="#7dd3fc" font-size="12">:8003 · Catalog</text>
+              </g>
+              <g id="node-cart-ec2" class="node-box" data-comp="cart-ec2" transform="translate(546, 378)">
+                <rect width="150" height="50" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>
+                <text x="75" y="21" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">cart-ec2 (AZ-b)</text>
+                <text x="75" y="39" text-anchor="middle" fill="#7dd3fc" font-size="12">:8004 · Cart</text>
+              </g>
+
+              <!-- Row 2 of 8 Microservice EC2s -->
+              <g id="node-order-ec2" class="node-box" data-comp="order-ec2" transform="translate(48, 438)">
+                <rect width="154" height="50" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="1.6"/>
+                <text x="77" y="21" text-anchor="middle" fill="#fef3c7" font-size="12" font-weight="700">order-ec2 (AZ-a)</text>
+                <text x="77" y="39" text-anchor="middle" fill="#fcd34d" font-size="12">:8005 · Saga</text>
+              </g>
+              <g id="node-inventory-ec2" class="node-box" data-comp="inventory-ec2" transform="translate(212, 438)">
+                <rect width="154" height="50" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.6"/>
+                <text x="77" y="21" text-anchor="middle" fill="#d1fae5" font-size="12" font-weight="700">inventory-ec2 (b)</text>
+                <text x="77" y="39" text-anchor="middle" fill="#6ee7b7" font-size="12">:8006 · Locks</text>
+              </g>
+              <g id="node-payment-ec2" class="node-box" data-comp="payment-ec2" transform="translate(376, 438)">
+                <rect width="160" height="50" rx="8" fill="#0f172a" stroke="#fb7185" stroke-width="1.6"/>
+                <text x="80" y="21" text-anchor="middle" fill="#ffe4e6" font-size="12" font-weight="700">payment-ec2 (AZ-a)</text>
+                <text x="80" y="39" text-anchor="middle" fill="#fda4af" font-size="12">:8007 · Idempotent</text>
+              </g>
+              <g id="node-notification-ec2" class="node-box" data-comp="notification-ec2" transform="translate(546, 438)">
+                <rect width="150" height="50" rx="8" fill="#0f172a" stroke="#fb923c" stroke-width="1.6"/>
+                <text x="75" y="21" text-anchor="middle" fill="#ffedd5" font-size="12" font-weight="700">notification-ec2</text>
+                <text x="75" y="39" text-anchor="middle" fill="#fdba74" font-size="12">:8008 · Worker</text>
+              </g>
+
+              <!-- Supporting EC2s (Right side of Tier 2) -->
+              <g id="node-redis-1" class="node-box" data-comp="redis-1" transform="translate(716, 376)">
+                <rect width="268" height="36" rx="8" fill="#2a0a0a" stroke="#f87171" stroke-width="1.6"/>
+                <text x="134" y="23" text-anchor="middle" fill="#fecaca" font-size="12" font-weight="700">redis-1 (AZ-a) · Redis 7 Cache :6379</text>
+              </g>
+              <g id="node-rabbitmq-1" class="node-box" data-comp="rabbitmq-1" transform="translate(716, 417)">
+                <rect width="268" height="36" rx="8" fill="#2c1304" stroke="#fb923c" stroke-width="1.6"/>
+                <text x="134" y="23" text-anchor="middle" fill="#fed7aa" font-size="12" font-weight="700">rabbitmq-1 (AZ-b) · AMQP :5672 / DLQ</text>
+              </g>
+              <g id="node-monitoring-1" class="node-box" data-comp="monitoring-1" transform="translate(716, 458)">
+                <rect width="268" height="36" rx="8" fill="#2e1065" stroke="#c084fc" stroke-width="1.6"/>
+                <text x="134" y="23" text-anchor="middle" fill="#f3e8ff" font-size="12" font-weight="700">monitoring-1 · Prom :9090 · Graf :3001</text>
+              </g>
+
+              <!-- ==================== TIER 3: PRIVATE DATABASE SUBNETS ==================== -->
+              <rect x="36" y="510" width="960" height="128" rx="10" fill="#172554" fill-opacity="0.45" stroke="#3b82f6" stroke-width="1.4"/>
+              <text x="48" y="527" fill="#93c5fd" font-size="12" font-weight="700">Tier 3 Private DB: sub-db-a (10.0.30.0/24) | sub-db-b (10.0.31.0/24) | sub-db-c (10.0.32.0/24) — Self-Managed PostgreSQL 16 HA</text>
+
+              <!-- db-router-1 -->
+              <g id="node-db-router-1" class="node-box" data-comp="db-router-1" transform="translate(170, 534)">
+                <rect width="530" height="38" rx="8" fill="#0f172a" stroke="#a855f7" stroke-width="1.8"/>
+                <text x="265" y="23" text-anchor="middle" fill="#f3e8ff" font-size="12" font-weight="700">db-router-1 (AZ-a): PgBouncer (:6432 RW / :6433 RO) → HAProxy (:5000 / :5001)</text>
+              </g>
+
+              <!-- pg-1 -->
+              <g id="node-pg-1" class="node-box" data-comp="pg-1" transform="translate(48, 580)">
+                <rect width="286" height="50" rx="8" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+                <text id="pg1-title" x="143" y="21" text-anchor="middle" fill="#dbeafe" font-size="12" font-weight="800">pg-1 (AZ-a) · PG 16 PRIMARY</text>
+                <text id="pg1-sub" x="143" y="39" text-anchor="middle" fill="#93c5fd" font-size="12">Patroni :8008 · etcd-1 · 8 DBs</text>
+              </g>
+
+              <!-- pg-2 -->
+              <g id="node-pg-2" class="node-box" data-comp="pg-2" transform="translate(362, 580)">
+                <rect width="292" height="50" rx="8" fill="#0f172a" stroke="#60a5fa" stroke-width="1.8"/>
+                <text id="pg2-title" x="146" y="21" text-anchor="middle" fill="#dbeafe" font-size="12" font-weight="800">pg-2 (AZ-b) · PG 16 SYNC STANDBY</text>
+                <text id="pg2-sub" x="146" y="39" text-anchor="middle" fill="#93c5fd" font-size="12">Patroni :8008 · etcd-2 · Streaming</text>
+              </g>
+
+              <!-- etcd-3 -->
+              <g id="node-etcd-3" class="node-box" data-comp="etcd-3" transform="translate(684, 580)">
+                <rect width="298" height="50" rx="8" fill="#0f172a" stroke="#2dd4bf" stroke-width="1.8"/>
+                <text x="149" y="21" text-anchor="middle" fill="#ccfbf1" font-size="12" font-weight="800">etcd-3 (AZ-c) · Quorum Tie-Breaker</text>
+                <text x="149" y="39" text-anchor="middle" fill="#5eead4" font-size="12">Raft :2379/:2380 (Not a PG Replica)</text>
+              </g>
+
+              <!-- ==================== RIGHT EXTERNAL SERVICES ==================== -->
+              <!-- Configured External Payment Gateway -->
+              <g id="node-payment-gw" class="node-box" data-comp="payment-gw" transform="translate(1026, 405)">
+                <rect width="142" height="60" rx="10" fill="#1f1224" stroke="#fb7185" stroke-width="1.6"/>
+                <text x="71" y="25" text-anchor="middle" fill="#ffe4e6" font-size="12" font-weight="700">Payment Gateway</text>
+                <text x="71" y="44" text-anchor="middle" fill="#fda4af" font-size="12">TLS via NAT :443</text>
+              </g>
+
+              <!-- Free S3 Gateway Endpoint Badge on VPC Edge -->
+              <g id="node-s3-endpoint" class="node-box" data-comp="s3-endpoint" transform="translate(946, 518)">
+                <rect width="124" height="44" rx="22" fill="#064e3b" stroke="#4ade80" stroke-width="2"/>
+                <text x="62" y="19" text-anchor="middle" fill="#ecfdf5" font-size="12" font-weight="800">S3 Endpoint</text>
+                <text x="62" y="35" text-anchor="middle" fill="#86efac" font-size="12">Free Gateway</text>
+              </g>
+
+              <!-- Amazon S3 Backup Bucket -->
+              <g id="node-s3-bucket" class="node-box" data-comp="s3-bucket" transform="translate(1026, 578)">
+                <rect width="142" height="64" rx="10" fill="#052e16" stroke="#4ade80" stroke-width="1.8"/>
+                <text x="71" y="23" text-anchor="middle" fill="#dcfce7" font-size="12" font-weight="800">Amazon S3</text>
+                <text x="71" y="40" text-anchor="middle" fill="#86efac" font-size="12">pg-backups</text>
+                <text x="71" y="56" text-anchor="middle" fill="#4ade80" font-size="12">pgBackRest PITR</text>
+              </g>
+
+              <!-- ==================== DYNAMIC WIRES & PACKET LAYERS ==================== -->
+              <g id="wires-layer"></g>
+              <g id="packets-layer"></g>
+            </svg>
+          </div>
+
+          <!-- Cinema Subtitle Bar -->
+          <div class="px-4 py-3 bg-slate-950/95 border-t border-slate-800 flex items-start gap-3">
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-xs font-extrabold uppercase shrink-0 mt-0.5">Instructor</span>
+            <p id="cinema-caption" class="text-xs sm:text-sm text-slate-100 leading-relaxed"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: SCENE DEEP DIVE & 9-POINT COMPONENT INSPECTOR (4 COLS) -->
+      <aside class="xl:col-span-4 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-sm overflow-hidden">
+        <!-- Tabs -->
+        <div class="grid grid-cols-2 border-b border-[var(--border)] bg-[var(--content)] text-xs font-extrabold">
+          <button id="tab-scene" class="py-3 px-3 border-b-2 border-amber-500 text-amber-500">🎬 Scene Deep-Dive</button>
+          <button id="tab-inspector" class="py-3 px-3 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">🔍 9-Point Inspector</button>
+        </div>
+
+        <!-- TAB 1: SCENE DEEP-DIVE -->
+        <div id="panel-scene" class="p-4 space-y-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Alex's Current Step</div>
+            <div id="detail-alex-step" class="mt-1 text-sm font-bold"></div>
+          </div>
+
+          <!-- Hop-by-Hop Flow -->
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] mb-2">Exact Network Path & Ports</div>
+            <div id="detail-hops" class="space-y-1.5 text-xs"></div>
+          </div>
+
+          <!-- Key Technical Breakdown / Code / Table -->
+          <div>
+            <div id="detail-extra-label" class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] mb-2">Under the Hood</div>
+            <div id="detail-extra" class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 text-xs space-y-2 leading-relaxed"></div>
+          </div>
+
+          <!-- Featured Components in this Scene (Quick Jump to 9-Point Inspector) -->
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] mb-2">Click Any Component for 9-Point Breakdown</div>
+            <div id="detail-comp-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: 9-POINT COMPONENT INSPECTOR -->
+        <div id="panel-inspector" class="hidden p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="sel-comp" class="text-xs font-bold text-[var(--muted-foreground)]">Select Component:</label>
+            <select id="sel-comp" class="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)]"></select>
+          </div>
+          <div id="inspector-card" class="space-y-2 text-xs"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- BOTTOM 20-SCENE DOCUMENTARY TIMELINE SCRUBBER -->
+    <nav class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3 shadow-sm">
+      <div class="flex items-center justify-between gap-2 mb-2 text-xs">
+        <span class="font-extrabold uppercase tracking-wider text-[var(--muted-foreground)]">Documentary Chapters (Click Any Scene to Jump)</span>
+        <div class="w-40 sm:w-56 h-2 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--border)]">
+          <div id="timeline-progress" class="h-full bg-amber-500 transition-all duration-500" style="width: 5%"></div>
+        </div>
+      </div>
+      <div id="scene-strip" class="no-scrollbar flex gap-2 overflow-x-auto pb-1"></div>
+    </nav>
+  </div>
+
+<script>
+// ============================================================================
+// 1. EXACT NODE COORDINATES ON 1180x680 SVG CANVAS
+// ============================================================================
+const COORDS = {
+  "browser":          { x: 334, y: 38 },
+  "route53":          { x: 545, y: 38 },
+  "igw":              { x: 757, y: 38 },
+  "ssm":              { x: 1022, y: 38 },
+  "public-alb":       { x: 352, y: 163 },
+  "nat-gw":           { x: 775, y: 163 },
+  "web-1":            { x: 220, y: 245 },
+  "web-2":            { x: 555, y: 245 },
+  "internal-alb":     { x: 442, y: 313 },
+  "auth-ec2":         { x: 125, y: 403 },
+  "user-ec2":         { x: 289, y: 403 },
+  "product-ec2":      { x: 456, y: 403 },
+  "cart-ec2":         { x: 621, y: 403 },
+  "order-ec2":        { x: 125, y: 463 },
+  "inventory-ec2":    { x: 289, y: 463 },
+  "payment-ec2":      { x: 456, y: 463 },
+  "notification-ec2": { x: 621, y: 463 },
+  "redis-1":          { x: 850, y: 394 },
+  "rabbitmq-1":       { x: 850, y: 435 },
+  "monitoring-1":     { x: 850, y: 476 },
+  "db-router-1":      { x: 435, y: 553 },
+  "pg-1":             { x: 191, y: 605 },
+  "pg-2":             { x: 508, y: 605 },
+  "etcd-3":           { x: 833, y: 605 },
+  "payment-gw":       { x: 1097, y: 435 },
+  "s3-endpoint":      { x: 1008, y: 540 },
+  "s3-bucket":        { x: 1097, y: 610 },
+};
+
+const COLORS = {
+  http: "#3b82f6",     // Blue
+  ok: "#10b981",       // Green
+  db: "#a855f7",       // Purple
+  async: "#f97316",    // Orange
+  fail: "#ef4444",     // Red
+  sec: "#facc15",      // Yellow
+};
+
+// ============================================================================
+// 2. COMPLETE 9-POINT KNOWLEDGE BASE FOR EVERY SINGLE CLOUDMART COMPONENT
+// ============================================================================
+const COMPONENTS = {
+  "browser": {
+    name: "Alex's Browser (Customer Client)",
+    q1: "The customer's web browser running the CloudMart Next.js/React storefront over HTTPS.",
+    q2: "Provides the interactive shopping experience while holding only HttpOnly session cookies — never raw JWT secrets.",
+    q3: "Outside AWS, on the public internet.",
+    q4: "Customer Alex (clicks, searches, Buy Now, Checkout).",
+    q5: "Route 53 Public DNS, then ecommerce-public-alb over HTTPS :443.",
+    q6: "Outbound TCP 443 (HTTPS / TLS 1.3) and UDP/TCP 53 (DNS).",
+    q7: "Renders React components, sends browser-facing API calls to /api/auth/* and /api/bff/*, and displays live UI animations.",
+    q8: "Customer sees a browser network error; server state remains safe and idempotent.",
+    q9: "Delivers an Amazon-grade storefront with zero direct connectivity to private backend services."
+  },
+  "route53": {
+    name: "Amazon Route 53 + ACM TLS 1.3",
+    q1: "AWS authoritative DNS service paired with AWS Certificate Manager (ACM) for managed TLS 1.3 certificates.",
+    q2: "Translates shop.yourdomain.com to ecommerce-public-alb and resolves private internal.local names inside cloudmart-vpc.",
+    q3: "AWS Global Edge (Public Hosted Zone) + attached privately to cloudmart-vpc (Private Hosted Zone internal.local).",
+    q4: "Alex's browser (public DNS) and all 17 private EC2s (internal.local resolution).",
+    q5: "Returns IP/Alias targets for ecommerce-public-alb, internal-ecommerce-alb.internal.local, pgbouncer.internal.local, redis.internal.local, rabbitmq.internal.local.",
+    q6: "DNS UDP/TCP 53; ACM certificate bound to Public ALB TCP 443.",
+    q7: "Evaluates target health on Alias records and automatically renews ACM TLS 1.3 certificates without downtime.",
+    q8: "Route 53 carries a 100% SLA across global Anycast edge servers; misconfigured records break domain resolution.",
+    q9: "Eliminates hardcoded private IPs across all 17 EC2s and enforces end-to-end HTTPS encryption at the edge."
+  },
+  "igw": {
+    name: "cloudmart-igw (Internet Gateway)",
+    q1: "Horizontally scaled, redundant AWS VPC gateway connecting cloudmart-vpc to the public internet.",
+    q2: "Allows external HTTPS traffic to reach ecommerce-public-alb and allows cloudmart-nat-a to perform outbound internet calls.",
+    q3: "Attached at the edge of cloudmart-vpc (10.0.0.0/16), targeted by rt-public (0.0.0.0/0 -> cloudmart-igw).",
+    q4: "Public internet clients and cloudmart-nat-a outbound packets.",
+    q5: "Public subnet resources with public IPs (ecommerce-public-alb ENIs and cloudmart-nat-a).",
+    q6: "Layer 3 IP routing (permits TCP 80/443 inbound only to sg-public-alb).",
+    q7: "Performs 1:1 NAT between public Elastic IPs / ALB public IPs and private VPC addresses in public subnets.",
+    q8: "Managed & redundant by AWS; detaching it cuts all public ingress and NAT egress.",
+    q9: "Enforces strict perimeter separation: private subnets never have a route to cloudmart-igw."
+  },
+  "public-alb": {
+    name: "ecommerce-public-alb (Public ALB)",
+    q1: "Internet-facing Layer 7 Application Load Balancer terminating TLS 1.3 and balancing traffic across Web Tier EC2s.",
+    q2: "Protects private web servers from direct internet exposure, offloads HTTPS decryption, and routes only to healthy instances.",
+    q3: "Public Subnets sub-public-a (10.0.0.0/24) and sub-public-b (10.0.1.0/24), protected by sg-public-alb.",
+    q4: "Alex's browser via Route 53 and cloudmart-igw.",
+    q5: "Target Group tg-web-tier (web-1:80 in AZ-a and web-2:80 in AZ-b).",
+    q6: "Inbound TCP 443 (HTTPS) & TCP 80 (301 redirect to 443); forwards HTTP TCP 80 to sg-web-tier.",
+    q7: "Terminates TLS 1.3 using the ACM cert, polls GET /healthz every 15s, and drains connections for 30s on scale-in.",
+    q8: "AWS-managed multi-AZ redundancy; if web-1 fails /healthz, 100% of traffic shifts to web-2 within seconds.",
+    q9: "Single hardened public entry point enabling zero-downtime Auto Scaling across Availability Zones."
+  },
+  "nat-gw": {
+    name: "cloudmart-nat-a (NAT Gateway)",
+    q1: "Managed Network Address Translation gateway allowing outbound-only internet access for private subnets.",
+    q2: "Lets private EC2s download Ubuntu apt security updates, talk to AWS SSM/SES APIs, and reach external payment gateways without ever having public IPs.",
+    q3: "Public Subnet sub-public-a (10.0.0.0/24) with an Elastic IP; targeted by rt-private (0.0.0.0/0 -> cloudmart-nat-a).",
+    q4: "All private EC2 instances (web, app, DB, monitoring) for non-VPC, non-S3 internet traffic.",
+    q5: "cloudmart-igw -> External Internet (Ubuntu repos, AWS APIs, Payment Gateway).",
+    q6: "Outbound TCP 443 (HTTPS/SSM) and TCP 587 (SES SMTP). Blocks 100% of unsolicited inbound traffic.",
+    q7: "Translates private 10.0.x.x source IPs to its Elastic IP and tracks stateful return connections.",
+    q8: "Outbound internet pauses in single-NAT demo mode (existing internal VPC traffic keeps working); full production uses 1 NAT GW per AZ.",
+    q9: "Keeps all 17 EC2 servers completely invisible from the public internet while still permitting secure updates & API egress."
+  },
+  "web-1": {
+    name: "web-1 (Private Web EC2 — AZ-a)",
+    q1: "Native Ubuntu 24.04 LTS EC2 instance running Nginx reverse proxy + Next.js App Router + Next.js BFF.",
+    q2: "Serves the responsive storefront UI and executes the Backend-For-Frontend (BFF) cookie security boundary.",
+    q3: "Private Web Subnet sub-web-a (10.0.10.0/24), inside asg-web-tier (Min 2 / Max 6), sg-web-tier.",
+    q4: "ecommerce-public-alb (HTTP :80) and monitoring-1 (Node Exporter :9100).",
+    q5: "ecommerce-internal-alb (http://internal-ecommerce-alb.internal.local:80).",
+    q6: "Nginx listens on TCP 80 and proxies locally to Next.js on 127.0.0.1:3000.",
+    q7: "Nginx applies gzip, security headers, rate-limiting & /healthz; Next.js BFF reads HttpOnly JWT cookies, refreshes expired tokens, and proxies /api/bff/* internally.",
+    q8: "Public ALB fails /healthz, routes all traffic to web-2 (AZ-b), and asg-web-tier launches a replacement EC2 automatically.",
+    q9: "Keeps JWT tokens completely hidden from browser JavaScript and isolates presentation from backend microservices."
+  },
+  "web-2": {
+    name: "web-2 (Private Web EC2 — AZ-b)",
+    q1: "Identical active-active twin of web-1 running Nginx + Next.js + BFF in a second Availability Zone.",
+    q2: "Provides active-active High Availability so an AZ-a outage or server reboot causes zero storefront downtime.",
+    q3: "Private Web Subnet sub-web-b (10.0.11.0/24), inside asg-web-tier, sg-web-tier.",
+    q4: "ecommerce-public-alb (HTTP :80) and monitoring-1 (:9100).",
+    q5: "ecommerce-internal-alb (:80).",
+    q6: "Nginx TCP 80 → Next.js 127.0.0.1:3000.",
+    q7: "Stateless rendering and BFF proxying — zero local session storage, so any user request works identically on web-1 or web-2.",
+    q8: "Traffic shifts immediately to web-1; Auto Scaling replaces web-2 automatically.",
+    q9: "Guarantees multi-AZ web resilience and doubles storefront request capacity."
+  },
+  "internal-alb": {
+    name: "ecommerce-internal-alb (Internal ALB)",
+    q1: "Private-only Layer 7 Application Load Balancer acting as the central internal microservice API routing layer.",
+    q2: "Decouples callers from individual EC2 IPs and routes 8 URL path prefixes to 8 independent FastAPI target groups.",
+    q3: "Private App Subnets sub-app-a (10.0.20.0/24) & sub-app-b (10.0.21.0/24), sg-internal-alb, DNS: internal-ecommerce-alb.internal.local.",
+    q4: "web-1, web-2 (sg-web-tier) and inter-service HTTP calls from sg-app-tier (e.g., order-ec2 calling cart/inventory/payment).",
+    q5: "All 8 dedicated FastAPI microservice target groups (auth-ec2:8001 through notification-ec2:8008).",
+    q6: "Listener HTTP TCP 80; forwards to backend TCP 8001–8008; default unmatched path returns 404.",
+    q7: "Inspects path rules (/api/auth/* -> :8001 ... /api/notifications/* -> :8008) and verifies /health/ready on every service.",
+    q8: "AWS-managed multi-AZ internal load balancer; unhealthy microservice targets are automatically removed from rotation.",
+    q9: "Provides clean service discovery, path-based routing, and independent scaling per microservice with zero public exposure."
+  },
+  "auth-ec2": {
+    name: "auth-ec2 (Authentication Microservice)",
+    q1: "Dedicated Ubuntu 24.04 EC2 running FastAPI auth-service (ecommerce-auth.service).",
+    q2: "Centralizes registration, login, Argon2id password hashing, RS256 JWT signing, refresh token rotation, and password resets.",
+    q3: "Private App Subnet sub-app-a (10.0.20.0/24), sg-app-tier.",
+    q4: "ecommerce-internal-alb (/api/auth/*) and monitoring-1 (/metrics).",
+    q5: "db-router-1 (:6432 -> auth_db) and rabbitmq-1 (:5672 for welcome/reset emails).",
+    q6: "TCP 8001 (FastAPI/Uvicorn) + TCP 9100 (Node Exporter).",
+    q7: "Hashes passwords with Argon2id, signs short-lived JWTs with the ONLY copy of jwt_private.pem (chmod 0640), and rotates refresh tokens.",
+    q8: "New logins pause, while existing valid JWTs continue verifying locally on the other 7 services via jwt_public.pem!",
+    q9: "Enforces zero-trust asymmetric RS256 authentication so compromising any other microservice can never forge tokens."
+  },
+  "user-ec2": {
+    name: "user-ec2 (User & Address Microservice)",
+    q1: "Dedicated EC2 running FastAPI user-service (ecommerce-user.service).",
+    q2: "Owns customer profile records, contact preferences, and multi-address shipping books separately from auth credentials.",
+    q3: "Private App Subnet sub-app-b (10.0.21.0/24), sg-app-tier.",
+    q4: "ecommerce-internal-alb (/api/users/*) and monitoring-1.",
+    q5: "db-router-1 (:6432 write / :6433 read -> user_db).",
+    q6: "TCP 8002.",
+    q7: "Verifies RS256 JWT locally using jwt_public.pem, enforces owner/admin RBAC, and persists addresses in user_db.",
+    q8: "Profile/address edits fail gracefully without disrupting browsing, cart, or catalog services.",
+    q9: "Maintains clean microservice data ownership (auth_db vs user_db) with isolated PostgreSQL user_rw/user_ro roles."
+  },
+  "product-ec2": {
+    name: "product-ec2 (Product Catalog Microservice)",
+    q1: "Dedicated EC2 running FastAPI product-service (ecommerce-product.service).",
+    q2: "Serves all 136 electronics products, 10 categories, search, filtering, and featured storefront shelves.",
+    q3: "Private App Subnet sub-app-a (10.0.20.0/24), sg-app-tier.",
+    q4: "ecommerce-internal-alb (/api/products/*) and monitoring-1.",
+    q5: "redis-1 (:6379 cache-aside) and db-router-1 (:6433 RO replica reads / :6432 RW admin writes -> product_db).",
+    q6: "TCP 8003.",
+    q7: "Checks Redis first (ecom:v1:product:{id}); on miss queries replica via :6433 and populates Redis with jittered TTL; admin writes bump O(1) list version key.",
+    q8: "Internal ALB marks /health/ready unhealthy; independent ASG scales product-ec2 without scaling order/payment.",
+    q9: "Absorbs 80%+ of storefront read traffic via Redis + read-replica offloading."
+  },
+  "cart-ec2": {
+    name: "cart-ec2 (Shopping Cart Microservice)",
+    q1: "Dedicated EC2 running FastAPI cart-service (ecommerce-cart.service).",
+    q2: "Manages persistent per-customer shopping carts, item quantities, and live subtotal/total calculations.",
+    q3: "Private App Subnet sub-app-b (10.0.21.0/24), sg-app-tier.",
+    q4: "ecommerce-internal-alb (/api/cart/*) and order-ec2 during checkout.",
+    q5: "db-router-1 (:6432 RW -> cart_db) and internal-alb (/api/products/* to validate current prices).",
+    q6: "TCP 8004.",
+    q7: "Never trusts frontend prices — fetches authoritative prices from product-service and persists cart state in cart_db.",
+    q8: "Cart mutations return safe error; catalog browsing and existing order tracking remain 100% online.",
+    q9: "Prevents client-side price tampering and persists customer carts reliably across devices."
+  },
+  "order-ec2": {
+    name: "order-ec2 (Order & Checkout Saga Microservice)",
+    q1: "Dedicated EC2 running FastAPI order-service (ecommerce-order.service).",
+    q2: "Orchestrates the distributed Checkout Saga with Idempotency-Key protection and Transactional Outbox publishing.",
+    q3: "Private App Subnet sub-app-a (10.0.20.0/24), sg-app-tier.",
+    q4: "ecommerce-internal-alb (/api/orders/*) and monitoring-1.",
+    q5: "Internal ALB -> cart-ec2, product-ec2, inventory-ec2, payment-ec2; db-router-1 (:6432 -> order_db); rabbitmq-1 (:5672).",
+    q6: "TCP 8005.",
+    q7: "Validates JWT & idempotency key, verifies stock via inventory-ec2, executes BEGIN/INSERT orders+order_items+outbox_events/COMMIT on Primary, invokes payment-ec2, and compensates (releases stock) if payment fails.",
+    q8: "Idempotency keys guarantee safe customer retries without duplicate orders or double charges.",
+    q9: "Coordinates reliable cross-service checkout without fragile distributed 2-phase commit locks."
+  },
+  "inventory-ec2": {
+    name: "inventory-ec2 (Inventory & Stock Reservation Microservice)",
+    q1: "Dedicated EC2 running FastAPI inventory-service (ecommerce-inventory.service).",
+    q2: "Tracks real-time product stock and guarantees zero overselling under concurrent Buy Now flash sales.",
+    q3: "Private App Subnet sub-app-b (10.0.21.0/24), sg-app-tier.",
+    q4: "ecommerce-internal-alb (/api/inventory/*) — called by product page, order-ec2, and admin panel.",
+    q5: "db-router-1 (:6432 Primary RW ONLY -> inventory_db) and rabbitmq-1 (:5672 low-stock alerts).",
+    q6: "TCP 8006.",
+    q7: "Acquires deterministic row-level locks (SELECT ... FOR UPDATE) on Primary PG to atomically reserve or release stock.",
+    q8: "Checkout halts safely rather than overselling; stock release compensation restores inventory on failed payments.",
+    q9: "Prevents race conditions and overselling by enforcing strong primary-DB consistency."
+  },
+  "payment-ec2": {
+    name: "payment-ec2 (Payment Microservice)",
+    q1: "Dedicated EC2 running FastAPI payment-service (ecommerce-payment.service).",
+    q2: "Handles payment initiation, authorization, confirmation, failure tracking, and refunds with strict PCI-safe validation.",
+    q3: "Private App Subnet sub-app-a (10.0.20.0/24), sg-app-tier.",
+    q4: "ecommerce-internal-alb (/api/payments/*) — called by order-ec2 and refund workflows.",
+    q5: "Configured external payment gateway (via cloudmart-nat-a :443), db-router-1 (:6432 -> payment_db), rabbitmq-1 (:5672).",
+    q6: "TCP 8007.",
+    q7: "Rejects raw card numbers/CVVs (Pydantic extra='forbid'), enforces idempotency keys, records payment status in payment_db, and publishes payment events.",
+    q8: "Circuit breaker & retries handle transient gateway hiccups; declined payments trigger order-ec2 Saga rollback.",
+    q9: "Isolates financial state transitions and keeps sensitive card credentials completely out of CloudMart."
+  },
+  "notification-ec2": {
+    name: "notification-ec2 (Async Notification Worker & API)",
+    q1: "Dedicated EC2 running FastAPI notification-service + RabbitMQ async consumer.",
+    q2: "Sends order confirmations, payment receipts, registration/reset emails, and low-stock alerts asynchronously.",
+    q3: "Private App Subnet sub-app-b (10.0.21.0/24), sg-app-tier.",
+    q4: "rabbitmq-1 (AMQP consumer :5672) and ecommerce-internal-alb (/api/notifications/*).",
+    q5: "db-router-1 (:6432 -> notification_db for audit log) and AWS SES/SMTP (via cloudmart-nat-a :587).",
+    q6: "TCP 8008.",
+    q7: "Consumes durable RabbitMQ events idempotently (deduplicates by event_id), sends email, and ACKs message (or routes to DLQ after max retries).",
+    q8: "Checkout STILL SUCCEEDS! Messages stay safely persisted in RabbitMQ durable queues until notification-ec2 recovers.",
+    q9: "Keeps checkout response times fast by decoupling slow email delivery from the synchronous HTTP path."
+  },
+  "redis-1": {
+    name: "redis-1 (Dedicated Redis 7 Cache)",
+    q1: "Dedicated Ubuntu 24.04 EC2 running hardened Redis 7 pure in-memory cache (allkeys-lru, 512MB maxmemory).",
+    q2: "Eliminates repetitive catalog & product-detail PostgreSQL queries during high storefront read traffic.",
+    q3: "Private App Subnet sub-app-a (10.0.20.0/24), sg-redis, DNS: redis.internal.local.",
+    q4: "product-ec2 (:6379) and monitoring-1 (redis_exporter :9121).",
+    q5: "None (leaf in-memory cache store).",
+    q6: "TCP 6379 (password-authenticated; FLUSHDB/FLUSHALL disabled).",
+    q7: "Serves sub-millisecond JSON cache hits for product details, featured items, categories, and versioned search lists. Never stores auth/payment secrets.",
+    q8: "Graceful fail-open degradation! product-ec2 catches Redis errors and falls back transparently to PostgreSQL replicas.",
+    q9: "Slashes catalog latency and protects PostgreSQL from read storms."
+  },
+  "rabbitmq-1": {
+    name: "rabbitmq-1 (Dedicated RabbitMQ Message Broker)",
+    q1: "Dedicated EC2 running RabbitMQ 3.13+ with durable queues, publisher confirms, retry exchanges, and Dead-Letter Queues (DLQs).",
+    q2: "Provides reliable asynchronous event decoupling between order/payment/auth/inventory producers and notification-ec2.",
+    q3: "Private App Subnet sub-app-b (10.0.21.0/24), sg-rabbitmq, DNS: rabbitmq.internal.local.",
+    q4: "auth-ec2, order-ec2, inventory-ec2, payment-ec2 (producers).",
+    q5: "notification-ec2 (consumer) and monitoring-1 (Prometheus plugin :15692).",
+    q6: "TCP 5672 (AMQP), TCP 15692 (Prometheus metrics). Default guest user removed.",
+    q7: "Persists messages to disk in vhost /ecommerce, confirms publication back to producers, tracks consumer ACKs, and dead-letters poison messages.",
+    q8: "Order/Payment services persist events in PostgreSQL outbox_events tables so zero events are lost during broker downtime.",
+    q9: "Decouples slow background workflows from real-time customer checkout."
+  },
+  "monitoring-1": {
+    name: "monitoring-1 (Prometheus + Grafana + Alertmanager)",
+    q1: "Dedicated Observability EC2 running Prometheus (:9090), Grafana (:3001), and Alertmanager (:9093).",
+    q2: "Continuously scrapes health, latency, CPU/RAM/disk, replication lag, cache hit ratio, and queue depth across all 17 EC2s.",
+    q3: "Private App Subnet sub-app-a (10.0.20.0/24), sg-monitoring (ZERO public inbound rules!).",
+    q4: "Admin engineers ONLY via AWS SSM Port Forwarding (localhost:3001 / localhost:9090).",
+    q5: "Scrapes all 17 EC2s (:9100 Node, :8001–:8008 FastAPI, :9121 Redis, :15692 RabbitMQ, :8404 HAProxy, :9187 PG) and sends alerts via AWS SES.",
+    q6: "Prometheus :9090, Grafana :3001, Alertmanager :9093 (internal only).",
+    q7: "Evaluates PromQL alert rules (e.g. PG CPU spike, replication lag, service down, high 5xx) and routes deduplicated alerts to Alertmanager.",
+    q8: "Customer storefront keeps running unaffected; CloudWatch Agent provides secondary AWS-native infrastructure visibility.",
+    q9: "Gives real-time visibility and proactive alerting before customers notice degradation."
+  },
+  "db-router-1": {
+    name: "db-router-1 (PgBouncer + HAProxy DB Router)",
+    q1: "Dedicated DB Tier EC2 combining PgBouncer (transaction connection pooling) in front of HAProxy (Patroni-aware read/write routing).",
+    q2: "Protects PostgreSQL from connection storms AND automatically routes writes to the current Primary and reads to Replicas across failovers.",
+    q3: "Private DB Subnet sub-db-a (10.0.30.0/24), sg-db-router, DNS: pgbouncer.internal.local.",
+    q4: "All 8 FastAPI microservices (sg-app-tier -> :6432 RW / :6433 RO) and monitoring-1 (:8404 / :9127).",
+    q5: "pg-1 and pg-2 (:5432 PostgreSQL data + :8008 Patroni REST health checks).",
+    q6: "PgBouncer :6432 (RW) & :6433 (RO) → HAProxy :5000 (Primary) & :5001 (Replica).",
+    q7: "Apps explicitly pick :6432 or :6433; HAProxy polls Patroni :8008/primary and :8008/replica every 2s to steer connections without inspecting SQL.",
+    q8: "Single router in 17-EC2 demo mode; full production places 2 db-router nodes across AZ-a & AZ-b behind an Internal NLB.",
+    q9: "Makes PostgreSQL primary failovers completely transparent to all 8 microservices."
+  },
+  "pg-1": {
+    name: "pg-1 (PostgreSQL 16 Primary + Patroni + etcd-1)",
+    q1: "Native Ubuntu 24.04 EC2 running PostgreSQL 16 Primary managed by Patroni + etcd member 1 + pgBackRest.",
+    q2: "Authoritative ACID write store hosting all 8 logically isolated databases (auth_db..notification_db) with 24 least-privilege roles.",
+    q3: "Private DB Subnet sub-db-a (10.0.30.0/24), sg-postgres + sg-etcd, CloudMartPostgresBackupRole.",
+    q4: "db-router-1 (:5432 / :8008), pg-2 (streaming replication), monitoring-1 (:9187).",
+    q5: "pg-2 (synchronous WAL streaming), etcd cluster (:2379 leader lock), and Amazon S3 via Free S3 Gateway Endpoint (pgBackRest).",
+    q6: "PostgreSQL TCP 5432, Patroni REST API TCP 8008, etcd TCP 2379/2380.",
+    q7: "Writes transactions to WAL before COMMIT (durability), streams WAL synchronously to pg-2, and archives WAL segments to S3.",
+    q8: "Patroni detects lost leader lease in etcd (2/3 quorum held by etcd-2 + etcd-3), promotes pg-2 automatically, and rejoins pg-1 via pg_rewind when recovered!",
+    q9: "Delivers enterprise-grade ACID durability and automatic HA without AWS RDS."
+  },
+  "pg-2": {
+    name: "pg-2 (PostgreSQL 16 Sync Standby + Patroni + etcd-2)",
+    q1: "Native Ubuntu 24.04 EC2 running PostgreSQL 16 Synchronous Standby managed by Patroni + etcd member 2.",
+    q2: "Serves read-only catalog queries (via :6433/:5001) AND stands ready for instant zero-data-loss promotion if pg-1 fails.",
+    q3: "Private DB Subnet sub-db-b (10.0.31.0/24), sg-postgres + sg-etcd, CloudMartPostgresBackupRole.",
+    q4: "pg-1 (WAL stream), db-router-1 (:5432 RO & :8008 health), monitoring-1 (:9187).",
+    q5: "etcd cluster (:2379/:2380) and S3 via Free S3 Gateway Endpoint once promoted.",
+    q6: "PostgreSQL TCP 5432, Patroni REST API TCP 8008, etcd TCP 2379/2380.",
+    q7: "Continuously replays WAL from pg-1 in hot-standby mode; responds HTTP 200 to HAProxy /replica checks and switches to /primary upon promotion.",
+    q8: "pg-1 remains Primary; read pool falls back safely; monitoring alerts immediately on lost standby.",
+    q9: "Offloads read traffic and eliminates single-AZ database downtime."
+  },
+  "etcd-3": {
+    name: "etcd-3 (AZ-c Quorum Tie-Breaker)",
+    q1: "Dedicated lightweight EC2 running the 3rd etcd Raft consensus member in a third Availability Zone (AZ-c).",
+    q2: "Provides the odd-numbered 3rd vote required for a 2-of-3 Raft majority quorum — preventing split-brain if AZ-a or AZ-b fails.",
+    q3: "Private DB Subnet sub-db-c (10.0.32.0/24), sg-etcd. (Important: NOT automatically a PostgreSQL replica!)",
+    q4: "etcd-1 (pg-1), etcd-2 (pg-2) on peer port :2380, and Patroni clients on :2379.",
+    q5: "Peers etcd-1 and etcd-2 (:2380).",
+    q6: "TCP 2379 (client API) and TCP 2380 (Raft peer consensus).",
+    q7: "Participates in Raft heartbeats and leader-lease elections so Patroni always knows with mathematical certainty who holds the single Primary lock.",
+    q8: "If etcd-3 alone fails, etcd-1 + etcd-2 still hold 2/3 quorum; if pg-1 (AZ-a) fails, etcd-2 + etcd-3 hold 2/3 quorum to safely promote pg-2!",
+    q9: "Makes automated multi-AZ PostgreSQL failover split-brain-proof at minimal EC2 cost."
+  },
+  "s3-endpoint": {
+    name: "Free S3 Gateway VPC Endpoint",
+    q1: "AWS VPC Gateway Endpoint (com.amazonaws.<region>.s3) injected directly into rt-private.",
+    q2: "Routes PostgreSQL pgBackRest backups and continuous WAL archives privately to S3 at $0/GB — bypassing cloudmart-nat-a completely!",
+    q3: "Attached to cloudmart-vpc Private Route Table (rt-private) via AWS S3 Prefix List.",
+    q4: "pg-1 and pg-2 (pgBackRest backup/archive processes).",
+    q5: "Amazon S3 bucket ecommerce-pg-backups over AWS private backbone.",
+    q6: "HTTPS TCP 443 over private AWS network.",
+    q7: "Matches S3 IP prefix list in rt-private with higher specificity than 0.0.0.0/0, steering S3 packets away from the NAT Gateway.",
+    q8: "Managed & highly redundant by AWS across all AZs.",
+    q9: "Saves significant NAT Gateway per-GB processing charges while keeping database backups strictly off the public internet."
+  },
+  "s3-bucket": {
+    name: "Amazon S3 (ecommerce-pg-backups)",
+    q1: "Encrypted, versioned, Block-Public-Access Amazon S3 bucket storing pgBackRest repositories.",
+    q2: "Provides true disaster recovery & Point-In-Time Recovery (PITR) — because database replication is NOT a backup!",
+    q3: "Regional Amazon S3 service outside the VPC, accessed privately via S3 Gateway Endpoint using CloudMartPostgresBackupRole.",
+    q4: "pg-1 / pg-2 running pgBackRest full/incremental backups and WAL archiving.",
+    q5: "pg-1 / new PG node during disaster recovery or PITR restore.",
+    q6: "HTTPS TCP 443 (IAM Role auth — zero static AWS access keys).",
+    q7: "Encrypts every backup object at rest (SSE-S3/KMS), retains version history, and enforces 30-day lifecycle retention.",
+    q8: "11 nines (99.999999999%) AWS regional durability across multiple facilities.",
+    q9: "Allows restoring CloudMart to any exact second before accidental deletion or total cluster failure."
+  },
+  "ssm": {
+    name: "AWS Systems Manager (SSM Session Manager)",
+    q1: "IAM-authenticated secure shell and TCP port-forwarding service over outbound HTTPS — replacing SSH port 22 completely.",
+    q2: "Allows engineers to administer all 17 private EC2s and open private Grafana/Prometheus/Swagger dashboards with zero bastion host and zero open inbound ports.",
+    q3: "AWS Regional Control Plane + preinstalled SSM Agent on all 17 Ubuntu 24.04 EC2s.",
+    q4: "Authorized Admin Engineers (AWS Console or AWS CLI aws ssm start-session).",
+    q5: "Any of the 17 private EC2 instances via IAM Instance Profile (AmazonSSMManagedInstanceCore).",
+    q6: "Outbound HTTPS TCP 443 from EC2 SSM Agent through cloudmart-nat-a (zero inbound ports opened!).",
+    q7: "Tunnels interactive terminal sessions and local port forwarding (e.g., localhost:3001 -> monitoring-1:3001) with full CloudTrail audit logs.",
+    q8: "AWS-managed service; requires NAT Gateway or SSM Interface VPC Endpoints for private subnet connectivity.",
+    q9: "Eliminates the #1 cloud attack vector (exposed SSH port 22 and static .pem keys)."
+  },
+  "payment-gw": {
+    name: "Configured External Payment Gateway",
+    q1: "External payment processor integration endpoint invoked strictly by payment-ec2.",
+    q2: "Authorizes, captures, or refunds customer payments without CloudMart ever storing raw card numbers or CVVs.",
+    q3: "External internet endpoint reached securely outbound via cloudmart-nat-a over TLS.",
+    q4: "payment-ec2 (:8007) ONLY.",
+    q5: "Returns authorization/capture/decline status back to payment-ec2.",
+    q6: "Outbound HTTPS TCP 443.",
+    q7: "Processes idempotent payment requests and returns transaction status codes so retries never double-charge Alex.",
+    q8: "payment-ec2 applies timeouts, retries, and circuit breakers; declined payments trigger order-ec2 Saga stock release.",
+    q9: "Keeps CloudMart PCI-safe and cleanly decoupled from payment rail internals."
+  }
+};
+
+// ============================================================================
+// 3. ALL 20 DOCUMENTARY SCENES (STRICTLY FAITHFUL TO USER SPECIFICATION)
+// ============================================================================
+const SCENES = [
+  {
+    id: 1,
+    short: "01. Full AWS VPC",
+    kicker: "Scene 1 · Complete Infrastructure Reveal",
+    title: "Revealing cloudmart-vpc (10.0.0.0/16) & All 17 Dedicated EC2s Across 3 AZs",
+    alexStep: "Before Alex clicks anything — zoom into AWS to inspect all 3 Availability Zones, 9 Subnets, and 17 native Ubuntu 24.04 EC2 instances.",
+    camera: { scale: 1.0, tx: 0, ty: 0, tilt: 7 },
+    activeNodes: ["browser","route53","igw","ssm","public-alb","nat-gw","web-1","web-2","internal-alb","auth-ec2","user-ec2","product-ec2","cart-ec2","order-ec2","inventory-ec2","payment-ec2","notification-ec2","redis-1","rabbitmq-1","monitoring-1","db-router-1","pg-1","pg-2","etcd-3","s3-endpoint","s3-bucket"],
+    flows: [
+      { from: "public-alb", to: "web-1", type: "http" },
+      { from: "public-alb", to: "web-2", type: "http" },
+      { from: "web-1", to: "internal-alb", type: "http" },
+      { from: "internal-alb", to: "product-ec2", type: "http" },
+      { from: "product-ec2", to: "db-router-1", type: "db" },
+      { from: "db-router-1", to: "pg-1", type: "db" },
+      { from: "pg-1", to: "pg-2", type: "db" },
+      { from: "pg-1", to: "s3-endpoint", type: "ok" },
+      { from: "s3-endpoint", to: "s3-bucket", type: "ok" },
+    ],
+    hudActor: "AWS Region Overview",
+    hudBadge: "17 EC2s",
+    hudHtml: `<strong>cloudmart-vpc</strong> (10.0.0.0/16)<br/>• 2 Public + 2 Web + 2 App + 3 DB Subnets<br/>• <strong>Zero public IPs</strong> on all 17 EC2s<br/>• Native Ubuntu 24.04 LTS + systemd`,
+    caption: "Welcome to Inside CloudMart. Before our customer Alex opens the storefront, let us zoom into AWS and observe cloudmart-vpc with CIDR 10.0.0.0/16 spanning three physically separate Availability Zones: AZ-a, AZ-b, and AZ-c. Notice all seventeen dedicated Ubuntu 24.04 EC2 instances: two web servers, eight independent FastAPI microservice servers, Redis, RabbitMQ, Monitoring, our database router, two PostgreSQL 16 nodes, and a third etcd quorum node. Every single EC2 instance lives strictly inside private subnets with private IP addresses — never exposed directly to the public internet.",
+    hops: [
+      "Public Subnets (10.0.0.0/24, 10.0.1.0/24): ecommerce-public-alb & cloudmart-nat-a",
+      "Private Web (10.0.10.0/24, 10.0.11.0/24): web-1 & web-2 (Nginx + Next.js)",
+      "Private App (10.0.20.0/24, 10.0.21.0/24): 8 Microservice EC2s + redis-1 + rabbitmq-1 + monitoring-1",
+      "Private DB (10.0.30.0/24, 10.0.31.0/24, 10.0.32.0/24): db-router-1, pg-1, pg-2, etcd-3"
+    ],
+    extraLabel: "Why This 3-Tier Multi-AZ Placement Matters",
+    extraHtml: `<div>• <strong>EC2 Instance:</strong> A dedicated Ubuntu 24.04 virtual server running isolated systemd services.</div>
+      <div>• <strong>Availability Zone (AZ):</strong> An independent AWS data center with separate power, cooling & networking.</div>
+      <div>• <strong>Private IPs Only:</strong> Web, App, and DB servers have NO public IPs — attackers on the internet cannot directly scan or reach them!</div>`,
+    featured: ["public-alb","web-1","internal-alb","auth-ec2","db-router-1","pg-1","etcd-3"]
+  },
+  {
+    id: 2,
+    short: "02. Open CloudMart",
+    kicker: "Scene 2 · DNS, HTTPS TLS 1.3 & Public ALB",
+    title: "Alex Opens https://shop.yourdomain.com → Route 53 → IGW → Public ALB",
+    alexStep: "Alex types https://shop.yourdomain.com in the browser and hits Enter.",
+    camera: { scale: 1.32, tx: 40, ty: 175, tilt: 5 },
+    activeNodes: ["browser","route53","igw","public-alb","web-1","web-2"],
+    flows: [
+      { from: "browser", to: "route53", type: "sec", label: "DNS Lookup" },
+      { from: "route53", to: "igw", type: "http", label: "HTTPS :443" },
+      { from: "igw", to: "public-alb", type: "sec", label: "TLS 1.3" },
+      { from: "public-alb", to: "web-1", type: "http", label: "HTTP :80" },
+      { from: "public-alb", to: "web-2", type: "ok", label: "/healthz OK" },
+    ],
+    hudActor: "Alex's Browser",
+    hudBadge: "TLS 1.3 🔒",
+    hudHtml: `<span class="font-mono text-emerald-400">https://shop.yourdomain.com</span><br/>1. DNS resolves Alias → Public ALB<br/>2. ACM TLS 1.3 handshake completes<br/>3. ALB checks <code>/healthz</code> → web-1`,
+    caption: "Alex opens https://shop.yourdomain.com. First, a yellow security packet queries Route 53 Public DNS, translating the domain name into the IP address of ecommerce-public-alb. The encrypted HTTPS request enters cloudmart-vpc through cloudmart-igw using the public route table default route 0.0.0.0/0. At port 443, the Public ALB terminates TLS 1.3 using its AWS Certificate Manager certificate, verifies target group tg-web-tier via /healthz, and forwards HTTP port 80 traffic to healthy web-1. If web-1 ever fails /healthz, traffic immediately shifts to web-2.",
+    hops: [
+      "Browser → Route 53 Public DNS (Alias resolves shop.yourdomain.com)",
+      "Internet → cloudmart-igw (rt-public: 0.0.0.0/0 → igw)",
+      "ecommerce-public-alb HTTPS :443 (ACM TLS 1.3 termination; :80 redirects 301 → :443)",
+      "Target Group tg-web-tier (/healthz) → web-1 :80 & web-2 :80"
+    ],
+    extraLabel: "Key Edge Concepts Explained",
+    extraHtml: `<div>• <strong>ACM + TLS 1.3:</strong> Encrypts credentials & cookies in transit; certificate stays attached to Public ALB so Web EC2s avoid TLS CPU overhead.</div>
+      <div>• <strong>0.0.0.0/0 Default Route:</strong> Means "any destination outside 10.0.0.0/16". Public subnets route it to IGW.</div>
+      <div>• <strong>Target Group Health Check:</strong> Polls <code>GET /healthz</code> every 15s; 3 failures auto-evict unhealthy nodes.</div>`,
+    featured: ["browser","route53","igw","public-alb","web-1","web-2"]
+  },
+  {
+    id: 3,
+    short: "03. Web Tier & BFF",
+    kicker: "Scene 3 · Entering Tier 1 (web-1)",
+    title: "Inside web-1: Nginx (:80) → Next.js (:3000) → Backend-For-Frontend (BFF)",
+    alexStep: "Request enters web-1 in Private Web Subnet sub-web-a (10.0.10.0/24).",
+    camera: { scale: 1.55, tx: 220, ty: 105, tilt: 4 },
+    activeNodes: ["public-alb","web-1","web-2","internal-alb"],
+    flows: [
+      { from: "public-alb", to: "web-1", type: "http", label: "HTTP :80" },
+      { from: "web-1", to: "internal-alb", type: "sec", label: "BFF + JWT" },
+      { from: "web-1", to: "public-alb", type: "ok", label: "Rendered UI" },
+    ],
+    hudActor: "Inside web-1 (AZ-a)",
+    hudBadge: "BFF Layer",
+    hudHtml: `<strong>Nginx :80</strong> (Gzip, Headers, Rate Limit)<br/>⬇ <code>proxy_pass 127.0.0.1:3000</code><br/><strong>Next.js App + BFF</strong><br/>🔒 HttpOnly JWT Cookie stays server-side!`,
+    caption: "Zooming inside web-1, Nginx listens on port 80 as a hardened reverse proxy — handling gzip compression, security headers, rate limiting, connection management, and /healthz checks — before forwarding requests locally to Next.js on port 3000. Next.js renders the storefront AND hosts our Backend-For-Frontend, or BFF. Crucially, the browser never touches backend microservices directly. The BFF validates Alex's session, keeps RS256 JWT tokens locked inside HttpOnly cookies inaccessible to browser JavaScript, and forwards internal API calls privately to the Internal ALB.",
+    hops: [
+      "Public ALB → web-1 Nginx :80 (security headers, gzip, rate limit)",
+      "Nginx :80 → Next.js Server 127.0.0.1:3000 (React SSR / App Router)",
+      "Next.js BFF (/api/auth/* & /api/bff/[...path]) extracts HttpOnly cookie",
+      "Next.js BFF → http://internal-ecommerce-alb.internal.local:80"
+    ],
+    extraLabel: "Why Nginx + Next.js BFF Together?",
+    extraHtml: `<div>• <strong>Nginx (:80):</strong> Shields Node.js from slowloris attacks, buffers HTTP clients, adds CSP/HSTS headers, and serves instant <code>/healthz</code>.</div>
+      <div>• <strong>BFF Pattern:</strong> Browser JS cannot steal JWT tokens (XSS protection) and never needs to know internal backend ports 8001–8008.</div>`,
+    featured: ["web-1","web-2","public-alb","internal-alb"]
+  },
+  {
+    id: 4,
+    short: "04. Internal ALB",
+    kicker: "Scene 4 · Private Microservice Routing Layer",
+    title: "ecommerce-internal-alb: 8 Path-Based Rules → 8 Dedicated Microservice EC2s",
+    alexStep: "BFF calls internal-ecommerce-alb.internal.local (:80) to route API requests cleanly to the right microservice.",
+    camera: { scale: 1.28, tx: 105, ty: -10, tilt: 4 },
+    activeNodes: ["web-1","internal-alb","auth-ec2","user-ec2","product-ec2","cart-ec2","order-ec2","inventory-ec2","payment-ec2","notification-ec2"],
+    flows: [
+      { from: "web-1", to: "internal-alb", type: "http" },
+      { from: "internal-alb", to: "auth-ec2", type: "sec" },
+      { from: "internal-alb", to: "user-ec2", type: "http" },
+      { from: "internal-alb", to: "product-ec2", type: "http" },
+      { from: "internal-alb", to: "cart-ec2", type: "http" },
+      { from: "internal-alb", to: "order-ec2", type: "http" },
+      { from: "internal-alb", to: "inventory-ec2", type: "http" },
+      { from: "internal-alb", to: "payment-ec2", type: "sec" },
+      { from: "internal-alb", to: "notification-ec2", type: "async" },
+    ],
+    hudActor: "Internal ALB :80",
+    hudBadge: "8 Rules",
+    hudHtml: `<code>internal-ecommerce-alb.internal.local</code><br/>Private App Subnets ONLY<br/>Polls <code>/health/ready</code> on all 8 EC2s<br/>Unmatched path → Fixed 404`,
+    caption: "Why do we have TWO Load Balancers? The Public ALB faces the internet and only knows the web tier. The Internal ALB, ecommerce-internal-alb, sits strictly inside private application subnets, resolved via Route 53 Private Hosted Zone as internal-ecommerce-alb.internal.local. On HTTP port 80, it inspects the URL path and applies eight explicit routing rules — /api/auth/* to auth-ec2 port 8001, all the way to /api/notifications/* on notification-ec2 port 8008 — continuously checking /health/ready on every target group.",
+    hops: [
+      "Rule 1: /api/auth/* → tg-auth-service → auth-ec2:8001",
+      "Rule 2: /api/users/* → tg-user-service → user-ec2:8002",
+      "Rule 3: /api/products/* → tg-product-service → product-ec2:8003",
+      "Rule 4: /api/cart/* → tg-cart-service → cart-ec2:8004",
+      "Rule 5–8: /api/orders/* (:8005), /api/inventory/* (:8006), /api/payments/* (:8007), /api/notifications/* (:8008)"
+    ],
+    extraLabel: "What If One Microservice Fails /health/ready?",
+    extraHtml: `<div>• Each target group checks <code>GET /health/ready</code> (which verifies real PostgreSQL connectivity, not just a running process).</div>
+      <div>• If <code>product-ec2</code> becomes unhealthy, the Internal ALB isolates ONLY <code>tg-product-service</code> — the other 7 microservices keep running unaffected!</div>`,
+    featured: ["internal-alb","auth-ec2","product-ec2","order-ec2","payment-ec2"]
+  },
+  {
+    id: 5,
+    short: "05. Search & Redis",
+    kicker: "Scene 5 · Customer Searches for \"iPhone\" & Redis Cache-Aside",
+    title: "product-ec2 (:8003) + redis-1 (:6379) — Interactive Cache HIT vs Cache MISS",
+    alexStep: "Alex types \"iPhone\" in the search bar. Toggle HIT vs MISS below to watch both exact network paths!",
+    camera: { scale: 1.25, tx: -35, ty: -95, tilt: 4 },
+    interactive: "redis",
+    activeNodes: ["browser","public-alb","web-1","internal-alb","product-ec2","redis-1"],
+    flows: [
+      { from: "web-1", to: "internal-alb", type: "http" },
+      { from: "internal-alb", to: "product-ec2", type: "http" },
+      { from: "product-ec2", to: "redis-1", type: "http", label: "GET key" },
+      { from: "redis-1", to: "product-ec2", type: "ok", label: "CACHE HIT!" },
+      { from: "product-ec2", to: "internal-alb", type: "ok" },
+      { from: "internal-alb", to: "web-1", type: "ok" },
+    ],
+    hudActor: "Alex Searches: \"iPhone\"",
+    hudBadge: "CACHE HIT ⚡",
+    hudHtml: `<code>GET /api/products/search?q=iPhone</code><br/>Redis key found in <strong>&lt;1 ms</strong>!<br/>Zero PostgreSQL queries executed.`,
+    caption: "Alex types 'iPhone' into CloudMart's search bar. The request travels through the Public ALB, web-1, and Internal ALB straight to product-ec2 on port 8003. Product Service uses the cache-aside pattern with Redis 7 on redis-1 port 6379. On a Cache HIT, Redis returns the cached iPhone listing in under a millisecond without touching PostgreSQL at all! Switch to Cache MISS to watch the miss path: product-ec2 queries the PostgreSQL read replica via PgBouncer port 6433 and HAProxy port 5001, stores the result in Redis with a TTL, and returns it to Alex. Remember: CloudMart never caches passwords, JWTs, or payment credentials in Redis.",
+    hops: [
+      "Browser → Public ALB → web-1 BFF → Internal ALB → product-ec2 (:8003)",
+      "Situation A (HIT): product-ec2 → redis-1 (:6379) → Immediate JSON response (0 DB load!)",
+      "Situation B (MISS): product-ec2 → db-router-1 (:6433 RO) → HAProxy (:5001) → pg-2 Replica → Write to redis-1 → Return to Alex"
+    ],
+    extraLabel: "Cache-Aside & Graceful Fallback",
+    extraHtml: `<div>• <strong>Cache-Aside:</strong> App checks Redis first; only queries DB on miss, then populates Redis with TTL + jitter.</div>
+      <div>• <strong>O(1) Invalidation:</strong> Admin product updates increment a single version key (<code>ecom:v1:products:list:ver</code>) — no slow <code>KEYS *</code>.</div>
+      <div>• <strong>Redis Down?</strong> Fail-open fallback reads seamlessly from PostgreSQL!</div>`,
+    featured: ["product-ec2","redis-1","db-router-1","pg-2"]
+  },
+  {
+    id: 6,
+    short: "06. DB Routing",
+    kicker: "Scene 6 · Inside db-router-1 (PgBouncer + HAProxy)",
+    title: "Database Connection Pooling (:6432/:6433) & Patroni-Aware Routing (:5000/:5001)",
+    alexStep: "Zoom into db-router-1 in sub-db-a (10.0.30.0/24) to see exactly how writes and reads reach PostgreSQL.",
+    camera: { scale: 1.48, tx: 95, ty: -205, tilt: 5 },
+    activeNodes: ["product-ec2","order-ec2","db-router-1","pg-1","pg-2"],
+    flows: [
+      { from: "order-ec2", to: "db-router-1", type: "db", label: "RW :6432" },
+      { from: "product-ec2", to: "db-router-1", type: "http", label: "RO :6433" },
+      { from: "db-router-1", to: "pg-1", type: "db", label: "HAProxy :5000 → Primary" },
+      { from: "db-router-1", to: "pg-2", type: "ok", label: "HAProxy :5001 → Replica" },
+    ],
+    hudActor: "Inside db-router-1",
+    hudBadge: "RW / RO Split",
+    hudHtml: `<strong>WRITE:</strong> App → :6432 → HAProxy :5000 → <strong>pg-1</strong><br/><strong>READ:</strong> App → :6433 → HAProxy :5001 → <strong>pg-2</strong><br/>HAProxy polls Patroni <code>:8008</code> every 2s.`,
+    caption: "Let us pause at db-router-1 — one of the most important engineering pieces in CloudMart. Thousands of concurrent FastAPI requests must never open thousands of raw PostgreSQL backend processes. PgBouncer solves this with transaction-level connection pooling across two dedicated ports: port 6432 for writes, and port 6433 for read-only queries. Behind PgBouncer sits HAProxy: port 5000 routes writes to the current Primary, and port 5001 routes reads to eligible Replicas. Critically, FastAPI explicitly chooses port 6432 or 6433 — HAProxy does not inspect arbitrary SQL statements; instead it polls Patroni's REST API on port 8008 to know who is Primary and who is Replica.",
+    hops: [
+      "WRITE Path: FastAPI (DATABASE_URL) → PgBouncer :6432 → HAProxy :5000 → pg-1 Primary (:5432)",
+      "READ Path: FastAPI (DATABASE_READ_URL) → PgBouncer :6433 → HAProxy :5001 → pg-2 Replica (:5432)",
+      "Health Discovery: HAProxy polls http://pg-1:8008/primary & http://pg-2:8008/replica every 2 seconds"
+    ],
+    extraLabel: "Why Explicit Read/Write Pools Beat Blind SQL Splitting",
+    extraHtml: `<div>• <strong>Strong Consistency:</strong> Checkout, inventory reservation, and payment state ALWAYS use <code>:6432</code> (Primary) to avoid replica lag bugs.</div>
+      <div>• <strong>Zero App Reconfig on Failover:</strong> When pg-2 becomes Primary, HAProxy flips <code>:5000</code> automatically within seconds!</div>`,
+    featured: ["db-router-1","pg-1","pg-2","product-ec2","order-ec2"]
+  },
+  {
+    id: 7,
+    short: "07. Product Details",
+    kicker: "Scene 7 · Customer Opens iPhone Product Page",
+    title: "Fetching Full Product Details, Specs, Images & Live Stock Availability",
+    alexStep: "Alex clicks on the iPhone 16 Pro Max card to inspect full specs, pricing, images, and real-time stock.",
+    camera: { scale: 1.24, tx: 10, ty: -45, tilt: 4 },
+    activeNodes: ["browser","public-alb","web-1","internal-alb","product-ec2","inventory-ec2","redis-1","db-router-1","pg-1"],
+    flows: [
+      { from: "web-1", to: "internal-alb", type: "http" },
+      { from: "internal-alb", to: "product-ec2", type: "http" },
+      { from: "product-ec2", to: "redis-1", type: "ok", label: "Product JSON" },
+      { from: "internal-alb", to: "inventory-ec2", type: "http" },
+      { from: "inventory-ec2", to: "db-router-1", type: "db", label: "Live Stock" },
+      { from: "db-router-1", to: "pg-1", type: "db" },
+      { from: "product-ec2", to: "web-1", type: "ok" },
+    ],
+    hudActor: "Product Detail Page",
+    hudBadge: "In Stock ✓",
+    hudHtml: `<strong>iPhone 16 Pro Max 256GB</strong><br/>Price: <strong>$1,199.00</strong> · Rating: ★ 4.9<br/>Stock (live from inventory_db): <strong>24 units</strong>`,
+    caption: "Alex clicks the iPhone. Two parallel calls fire through the BFF and Internal ALB: product-ec2 on port 8003 fetches product ID, name, description, price, images, and category — served rapidly from Redis cache (or the PostgreSQL replica on miss). Simultaneously, inventory-ec2 on port 8006 checks live stock availability directly from PostgreSQL Primary so Alex never sees stale stock counts. The JSON payloads flow back through the Internal ALB and Next.js BFF to render the interactive product page.",
+    hops: [
+      "GET /api/bff/products/{id} → Internal ALB → product-ec2 (:8003) → redis-1 (:6379) [or pg-2 RO on miss]",
+      "GET /api/bff/inventory/{id} → Internal ALB → inventory-ec2 (:8006) → db-router-1 (:6432) → pg-1 (inventory_db)",
+      "JSON responses travel back: Microservices → Internal ALB → Next.js BFF → Alex's Browser"
+    ],
+    extraLabel: "Data Returned & Rendered",
+    extraHtml: `<div>• <strong>From product_db / Redis:</strong> Product ID, SKU, Name, Description, Price, Compare-at Price, Category, Gallery Images.</div>
+      <div>• <strong>From inventory_db (Primary):</strong> Exact <code>quantity_available</code>, <code>in_stock</code>, and <code>is_low_stock</code> badge.</div>`,
+    featured: ["product-ec2","inventory-ec2","redis-1","internal-alb"]
+  },
+  {
+    id: 8,
+    short: "08. Add to Cart",
+    kicker: "Scene 8 · Customer Clicks ADD TO CART",
+    title: "cart-ec2 (:8004) Validates User & Product, Persists to cart_db via Write Pool",
+    alexStep: "Alex clicks ADD TO CART. Cart badge updates from 0 → 1.",
+    camera: { scale: 1.25, tx: -40, ty: -90, tilt: 4 },
+    activeNodes: ["web-1","internal-alb","cart-ec2","product-ec2","db-router-1","pg-1"],
+    flows: [
+      { from: "web-1", to: "internal-alb", type: "sec", label: "POST /api/cart/items" },
+      { from: "internal-alb", to: "cart-ec2", type: "http" },
+      { from: "cart-ec2", to: "internal-alb", type: "http", label: "Verify Price" },
+      { from: "internal-alb", to: "product-ec2", type: "ok" },
+      { from: "cart-ec2", to: "db-router-1", type: "db", label: "RW :6432" },
+      { from: "db-router-1", to: "pg-1", type: "db", label: "cart_db" },
+      { from: "cart-ec2", to: "web-1", type: "ok", label: "Cart: 1" },
+    ],
+    hudActor: "Alex's Browser",
+    hudBadge: "🛒 Cart: 0 → 1",
+    hudHtml: `<code>POST /api/bff/cart/items</code><br/>Item: iPhone 16 Pro Max (Qty: 1)<br/>Persisted durably in <code>cart_db</code>!`,
+    caption: "Alex clicks ADD TO CART. The BFF attaches Alex's HttpOnly JWT and sends POST /api/cart/items through the Internal ALB to cart-ec2 on port 8004. Cart Service verifies the RS256 token locally with jwt_public.pem, validates the product and authoritative price against product-ec2, and writes the cart record — user ID, cart ID, product ID, quantity, and unit price — through PgBouncer write pool port 6432 directly into cart_db on PostgreSQL Primary. Notice we do NOT store cart state in Redis; cart state lives durably in cart_db. Alex's cart counter jumps from 0 to 1.",
+    hops: [
+      "POST /api/bff/cart/items → Internal ALB → cart-ec2 (:8004)",
+      "cart-ec2 verifies RS256 JWT locally (jwt_public.pem) & validates product price via product-ec2",
+      "cart-ec2 → db-router-1 (:6432 RW) → HAProxy (:5000) → pg-1 Primary (INSERT into cart_db.cart_items)",
+      "201 Created response returns updated cart → Browser cart badge updates 0 → 1"
+    ],
+    extraLabel: "Why Cart Persists in PostgreSQL (cart_db)",
+    extraHtml: `<div>• <strong>Architecture Accuracy:</strong> In CloudMart, Redis is dedicated to product catalog caching; shopping carts are durably persisted in <code>cart_db</code> using least-privilege role <code>cart_rw</code>.</div>
+      <div>• <strong>Cross-Device Sync:</strong> Because it is in <code>cart_db</code>, Alex's cart survives browser refreshes and device switches.</div>`,
+    featured: ["cart-ec2","product-ec2","db-router-1","pg-1"]
+  },
+  {
+    id: 9,
+    short: "09. View Cart",
+    kicker: "Scene 9 · Customer Opens Shopping Cart",
+    title: "Authoritative Backend Pricing & Cart Retrieval from cart_db",
+    alexStep: "Alex clicks the Cart icon to review iPhone quantity, unit price, subtotal, and total.",
+    camera: { scale: 1.25, tx: -30, ty: -60, tilt: 4 },
+    activeNodes: ["browser","public-alb","web-1","internal-alb","cart-ec2","product-ec2","db-router-1","pg-1"],
+    flows: [
+      { from: "web-1", to: "internal-alb", type: "http", label: "GET /api/cart" },
+      { from: "internal-alb", to: "cart-ec2", type: "http" },
+      { from: "cart-ec2", to: "db-router-1", type: "db", label: "Read cart_db" },
+      { from: "db-router-1", to: "pg-1", type: "db" },
+      { from: "cart-ec2", to: "web-1", type: "ok", label: "$1,199.00" },
+    ],
+    hudActor: "Shopping Cart",
+    hudBadge: "Verified ✓",
+    hudHtml: `<strong>iPhone 16 Pro Max</strong> × 1<br/>Unit: $1,199.00 · Shipping: FREE<br/><strong>Total: $1,199.00</strong> (Backend Verified)`,
+    caption: "Alex clicks the Cart icon. The request travels through the Web Tier and Internal ALB to cart-ec2, which retrieves Alex's cart items from cart_db using the authenticated user ID from the JWT, cross-checks product metadata, and calculates the unit price, subtotal, free-shipping eligibility, and total strictly on the backend. Never trust prices sent from a browser — someone could edit HTML in DevTools and try to buy an iPhone for one dollar. Authoritative backend validation makes that impossible.",
+    hops: [
+      "GET /api/bff/cart → web-1 BFF → Internal ALB → cart-ec2 (:8004)",
+      "cart-ec2 reads Alex's items from cart_db (scoped strictly by JWT sub / user_id)",
+      "Backend computes unit_price_cents, subtotal_cents & total_cents authoritatively",
+      "200 OK JSON returns to Alex's Cart screen"
+    ],
+    extraLabel: "Why Separate Cart Service & Server-Side Pricing?",
+    extraHtml: `<div>• <strong>Bounded Context:</strong> Cart mutations scale independently from Order creation and Catalog reads.</div>
+      <div>• <strong>Zero Client Trust:</strong> Browser only submits <code>product_id</code> and <code>quantity</code> — never final price!</div>`,
+    featured: ["cart-ec2","internal-alb","web-1"]
+  },
+  {
+    id: 10,
+    short: "10. Buy Now & ACID",
+    kicker: "Scene 10 · Customer Clicks BUY NOW — Checkout Saga & PostgreSQL ACID WAL",
+    title: "order-ec2 (:8005) + inventory-ec2 (:8006) → Primary Transaction & WAL Generation",
+    alexStep: "Alex clicks BUY NOW & confirms checkout. Watch atomic stock reservation + ACID transaction on pg-1!",
+    camera: { scale: 1.32, tx: 175, ty: -145, tilt: 5 },
+    activeNodes: ["web-1","internal-alb","order-ec2","inventory-ec2","cart-ec2","db-router-1","pg-1"],
+    flows: [
+      { from: "web-1", to: "internal-alb", type: "sec", label: "Idempotency-Key" },
+      { from: "internal-alb", to: "order-ec2", type: "http", label: "POST /api/orders" },
+      { from: "order-ec2", to: "inventory-ec2", type: "sec", label: "Reserve Stock" },
+      { from: "inventory-ec2", to: "db-router-1", type: "db", label: "FOR UPDATE" },
+      { from: "order-ec2", to: "db-router-1", type: "db", label: "BEGIN/COMMIT" },
+      { from: "db-router-1", to: "pg-1", type: "db", label: "WAL Write" },
+    ],
+    hudActor: "Checkout Saga",
+    hudBadge: "ACID + WAL",
+    hudHtml: `1. RS256 JWT + Idempotency-Key ✓<br/>2. <code>inventory-ec2</code> locks &amp; reserves stock ✓<br/>3. <code>order-ec2</code> commits <code>order_db</code> + WAL ✓`,
+    caption: "This is the heart of CloudMart: Alex clicks BUY NOW. The request hits order-ec2 on port 8005 with an Idempotency-Key header. Inside Order Service, seven coordinated steps execute: JWT verification, idempotency check, cart and product validation, price verification, and stock reservation via inventory-ec2 on port 8006, which acquires a row-level SELECT FOR UPDATE lock on PostgreSQL Primary to prevent overselling. Next, order-ec2 runs an ACID transaction on order_db: BEGIN, INSERT INTO orders, INSERT INTO order_items, INSERT INTO outbox_events, and COMMIT. Before PostgreSQL acknowledges COMMIT, it flushes the Write-Ahead Log, or WAL, to disk — making Alex's order crash-safe and durable.",
+    hops: [
+      "POST /api/orders (with Idempotency-Key) → Internal ALB → order-ec2 (:8005)",
+      "order-ec2 → inventory-ec2 (:8006) → pg-1 Primary: SELECT ... FOR UPDATE (atomic stock reservation)",
+      "order-ec2 → db-router-1 (:6432 RW) → pg-1 Primary (order_db): ACID Transaction + WAL Flush"
+    ],
+    extraLabel: "PostgreSQL ACID Transaction & WAL Durability",
+    extraHtml: `<pre class="font-mono text-[11px] bg-slate-950 text-emerald-300 p-2 rounded-lg overflow-x-auto">BEGIN;
+  INSERT INTO orders (id, user_id, total_cents, status) ...;
+  INSERT INTO order_items (order_id, product_id, qty) ...;
+  INSERT INTO outbox_events (event_type, payload) ...;
+COMMIT;  -- Flushed to WAL on pg-1 & streamed to pg-2!</pre>
+      <div>• <strong>WAL (Write-Ahead Log):</strong> Sequential append-only log written BEFORE data pages — guarantees Atomicity, Consistency, Isolation & Durability (ACID).</div>`,
+    featured: ["order-ec2","inventory-ec2","db-router-1","pg-1"]
+  },
+  {
+    id: 11,
+    short: "11. PG 16 HA Failover",
+    kicker: "Scene 11 · PostgreSQL 16 High Availability, Patroni & 3-Node etcd Quorum",
+    title: "Live Failover Drill: pg-1 Fails → 2/3 etcd Quorum Holds → pg-2 Promoted!",
+    alexStep: "Click 'Simulate pg-1 Crash' below to watch Patroni, etcd (AZ-a/b/c), and HAProxy execute automatic failover!",
+    camera: { scale: 1.45, tx: 30, ty: -235, tilt: 5 },
+    interactive: "failover",
+    activeNodes: ["db-router-1","pg-1","pg-2","etcd-3"],
+    flows: [
+      { from: "db-router-1", to: "pg-1", type: "db", label: ":5000 Primary" },
+      { from: "pg-1", to: "pg-2", type: "db", label: "Sync WAL Stream" },
+      { from: "pg-1", to: "etcd-3", type: "sec", label: "Raft Quorum" },
+      { from: "pg-2", to: "etcd-3", type: "sec", label: "2/3 Majority" },
+    ],
+    hudActor: "Database HA Cluster",
+    hudBadge: "QUORUM 3/3 ✓",
+    hudHtml: `<strong>pg-1 (AZ-a):</strong> Primary + etcd-1<br/><strong>pg-2 (AZ-b):</strong> Sync Standby + etcd-2<br/><strong>etcd-3 (AZ-c):</strong> Quorum Tie-Breaker (Not PG)`,
+    caption: "Zooming into Tier 3, notice our exact database topology: pg-1 in AZ-a is PostgreSQL 16 Primary with etcd-1; pg-2 in AZ-b is our Synchronous Standby receiving continuous WAL streaming with etcd-2; and etcd-3 sits in AZ-c strictly as the third Raft quorum tie-breaker — remember, etcd-3 is NOT automatically a PostgreSQL replica! Why three etcd nodes? Distributed Raft consensus requires a strict majority — two out of three votes — to elect a leader and prevent split-brain. Click Simulate pg-1 Failure to watch live: when pg-1 goes down, etcd-2 and etcd-3 maintain a 2-of-3 majority, Patroni automatically promotes pg-2 to Primary, and HAProxy detects the new leader on port 8008 and seamlessly redirects writes!",
+    hops: [
+      "Normal State: pg-1 (Primary) streams WAL synchronously to pg-2 (Sync Standby); etcd-1/2/3 maintain 3/3 quorum",
+      "Failure Event: pg-1 crashes → Leader lease expires in etcd (etcd-2 + etcd-3 preserve 2/3 majority)",
+      "Promotion: Patroni promotes pg-2 to new Primary; HAProxy (:8008/primary) switches :5000 traffic to pg-2",
+      "Recovery: When pg-1 returns, Patroni runs pg_rewind to rejoin pg-1 cleanly as a healthy Standby"
+    ],
+    extraLabel: "Why 3 etcd Nodes Prevent Split-Brain",
+    extraHtml: `<div>• <strong>2-of-3 Quorum:</strong> If only 2 etcd nodes existed, losing 1 would leave 50% (no majority) and freeze failover. A 3rd node in AZ-c guarantees a decisive 2/3 majority!</div>
+      <div>• <strong>No RDS / No Stateless ASG:</strong> Patroni + etcd manage stateful database membership safely.</div>`,
+    featured: ["pg-1","pg-2","etcd-3","db-router-1"]
+  },
+  {
+    id: 12,
+    short: "12. Payment Gateway",
+    kicker: "Scene 12 · Payment Initiation, Authorization & Idempotency",
+    title: "payment-ec2 (:8007) → Configured Payment Gateway (via NAT :443) → PAYMENT SUCCESSFUL",
+    alexStep: "Order Service invokes payment-ec2 (:8007) to authorize & confirm Alex's $1,199.00 payment.",
+    camera: { scale: 1.32, tx: -175, ty: -105, tilt: 4 },
+    activeNodes: ["order-ec2","internal-alb","payment-ec2","nat-gw","payment-gw","db-router-1","pg-1"],
+    flows: [
+      { from: "order-ec2", to: "payment-ec2", type: "sec", label: "POST /payments/initiate" },
+      { from: "payment-ec2", to: "payment-gw", type: "sec", label: "TLS :443 (via NAT)" },
+      { from: "payment-gw", to: "payment-ec2", type: "ok", label: "AUTHORIZED ✓" },
+      { from: "payment-ec2", to: "db-router-1", type: "db", label: "payment_db" },
+      { from: "db-router-1", to: "pg-1", type: "db" },
+      { from: "payment-ec2", to: "order-ec2", type: "ok", label: "PAYMENT SUCCESS" },
+    ],
+    hudActor: "Payment Service :8007",
+    hudBadge: "PAYMENT SUCCESSFUL ✓",
+    hudHtml: `Amount: <strong>$1,199.00</strong> · Idempotency ✓<br/>Raw Card/CVV stored: <strong>NEVER</strong><br/>Status persisted in <code>payment_db</code>`,
+    caption: "Now order-ec2 calls payment-ec2 on port 8007 with an idempotency key. Payment Service validates the payload — strictly rejecting raw card numbers or CVVs — initiates payment with the configured external payment gateway over encrypted HTTPS via cloudmart-nat-a, handles retries safely without ever double-charging Alex, and persists the confirmed transaction record in payment_db on PostgreSQL Primary. If a payment ever fails, order-ec2 automatically triggers Saga compensation to release Alex's reserved stock in inventory-ec2. Today, payment succeeds!",
+    hops: [
+      "order-ec2 → Internal ALB → payment-ec2 (:8007) POST /api/payments/initiate",
+      "payment-ec2 → cloudmart-nat-a → Configured External Payment Gateway (TLS :443)",
+      "payment-ec2 persists SUCCEEDED status in payment_db via db-router-1 (:6432 RW)",
+      "PAYMENT SUCCESSFUL returns to order-ec2 → Order transitions to CONFIRMED"
+    ],
+    extraLabel: "PCI-Safe & Idempotent Payment Design",
+    extraHtml: `<div>• <strong>Idempotency:</strong> Retrying the exact same checkout request returns the original payment result — zero duplicate charges.</div>
+      <div>• <strong>Zero Card Storage:</strong> Pydantic schemas reject raw card numbers/CVVs with HTTP 422.</div>`,
+    featured: ["payment-ec2","payment-gw","order-ec2","nat-gw"]
+  },
+  {
+    id: 13,
+    short: "13. RabbitMQ Async",
+    kicker: "Scene 13 · Asynchronous Messaging & Background Notification Delivery",
+    title: "order-ec2 → rabbitmq-1 (:5672) → notification-ec2 (:8008) → Email Sent",
+    alexStep: "Order confirmed! Slow email delivery runs asynchronously via RabbitMQ so Alex gets an instant checkout response.",
+    camera: { scale: 1.38, tx: -185, ty: -90, tilt: 4 },
+    activeNodes: ["order-ec2","payment-ec2","rabbitmq-1","notification-ec2","db-router-1","pg-1"],
+    flows: [
+      { from: "order-ec2", to: "rabbitmq-1", type: "async", label: "order.confirmed" },
+      { from: "payment-ec2", to: "rabbitmq-1", type: "async", label: "payment.succeeded" },
+      { from: "rabbitmq-1", to: "notification-ec2", type: "async", label: "Consume + ACK" },
+      { from: "notification-ec2", to: "db-router-1", type: "db", label: "Audit Log" },
+      { from: "db-router-1", to: "pg-1", type: "db" },
+    ],
+    hudActor: "RabbitMQ :5672",
+    hudBadge: "ASYNC EVENT 🟠",
+    hudHtml: `Producer: <code>order-ec2</code> → Exchange<br/>Durable Queue → Consumer: <code>notification-ec2</code><br/>📧 Confirmation email &amp; receipt sent + ACK!`,
+    caption: "Watch the glowing orange packets! Should Alex's HTTP checkout wait for an external SMTP mail server to deliver a confirmation email? Absolutely not. Order Service publishes an order-confirmed event to RabbitMQ on rabbitmq-1 port 5672 using durable queues and publisher confirms. Completely decoupled from Alex's HTTP response, notification-ec2 on port 8008 consumes the message idempotently, prepares Alex's order confirmation email and payment receipt, logs delivery to notification_db, and sends an acknowledgment. If email delivery fails temporarily, RabbitMQ retries automatically and routes unrecoverable messages to a Dead-Letter Queue.",
+    hops: [
+      "Producer (order-ec2 / payment-ec2) → rabbitmq-1 (:5672, vhost /ecommerce, durable queue)",
+      "Broker persists event to disk + returns Publisher Confirm",
+      "Consumer (notification-ec2 :8008) fetches event, deduplicates by event_id, sends confirmation email",
+      "notification-ec2 sends AMQP ACK (failures retry with backoff → Dead-Letter Queue)"
+    ],
+    extraLabel: "Producer → Broker → Consumer Reliability",
+    extraHtml: `<div>• <strong>Why Async?</strong> Keeps checkout fast (~120ms) and ensures a slow email server never fails a $1,199 purchase!</div>
+      <div>• <strong>Idempotent Consumers:</strong> Even if a message is redelivered, Alex never receives duplicate emails.</div>`,
+    featured: ["rabbitmq-1","notification-ec2","order-ec2","payment-ec2"]
+  },
+  {
+    id: 14,
+    short: "14. Order Placed!",
+    kicker: "Scene 14 · Returning JSON to Alex's Browser",
+    title: "ORDER PLACED SUCCESSFULLY! Celebratory Confirmation Rendered in Browser",
+    alexStep: "Green success JSON travels back to Alex's browser — triggering the celebratory Order Placed screen!",
+    camera: { scale: 1.15, tx: 60, ty: 85, tilt: 4 },
+    activeNodes: ["order-ec2","internal-alb","web-1","public-alb","igw","browser"],
+    flows: [
+      { from: "order-ec2", to: "internal-alb", type: "ok", label: "201 Order JSON" },
+      { from: "internal-alb", to: "web-1", type: "ok" },
+      { from: "web-1", to: "public-alb", type: "ok" },
+      { from: "public-alb", to: "igw", type: "ok" },
+      { from: "igw", to: "browser", type: "ok", label: "ORDER PLACED!" },
+    ],
+    hudActor: "🎉 ORDER PLACED SUCCESSFULLY!",
+    hudBadge: "CONFIRMED ✓",
+    hudHtml: `<div class="relative overflow-hidden p-1.5 rounded-lg bg-emerald-950/80 border border-emerald-500/50">
+      <div class="font-extrabold text-emerald-300">✨ Order #CM-2026-8841</div>
+      <div>Customer: Alex · iPhone 16 Pro Max (×1)</div>
+      <div>Payment: <strong class="text-emerald-400">SUCCEEDED</strong> · Status: <strong>CONFIRMED</strong></div>
+      <div class="text-[11px] text-amber-300 mt-0.5">★ ★ ★ Confirmation Email Dispatched ★ ★ ★</div>
+    </div>`,
+    caption: "The green success response flows back from order-ec2 through the Internal ALB, web-1 Next.js BFF, Public ALB, and Internet Gateway directly to Alex's browser! The frontend parses the JSON containing Order ID, customer details, iPhone quantity, payment status, and order confirmation status — bursting into the celebratory Order Placed animation while Alex's confirmation email arrives asynchronously in the background!",
+    hops: [
+      "order-ec2 (:8005) returns 201 Created JSON (Order ID, items, payment status, CONFIRMED)",
+      "Internal ALB → web-1 Next.js BFF → Public ALB (TLS 1.3) → Internet Gateway → Alex's Browser",
+      "Next.js renders Order Confirmation Celebration screen & Order Tracking link"
+    ],
+    extraLabel: "What Happened Behind That Single Click",
+    extraHtml: `<div>• Over <strong>15 coordinated hops</strong> across TLS 1.3, Nginx, Next.js BFF, Internal ALB, RS256 JWT verification, atomic row locking, ACID PostgreSQL WAL commit, idempotent payment, and RabbitMQ async messaging — all in a fraction of a second!</div>`,
+    featured: ["browser","web-1","order-ec2","notification-ec2"]
+  },
+  {
+    id: 15,
+    short: "15. Security Groups",
+    kicker: "Scene 15 · Zero-Trust Security Groups & Network ACLs",
+    title: "All 10 Micro-Segmented Security Groups (SG-to-SG References · Zero SSH :22)",
+    alexStep: "Pause Alex's journey — zoom out to inspect all 10 stateful Security Groups & stateless Network ACLs.",
+    camera: { scale: 1.02, tx: 0, ty: 0, tilt: 6 },
+    activeNodes: ["public-alb","web-1","web-2","internal-alb","auth-ec2","product-ec2","order-ec2","redis-1","rabbitmq-1","db-router-1","pg-1","pg-2","etcd-3","monitoring-1","ssm"],
+    flows: [
+      { from: "igw", to: "public-alb", type: "sec", label: "80/443" },
+      { from: "public-alb", to: "web-1", type: "sec", label: ":80" },
+      { from: "web-1", to: "internal-alb", type: "sec", label: ":80" },
+      { from: "internal-alb", to: "product-ec2", type: "sec", label: ":8001-8008" },
+      { from: "product-ec2", to: "redis-1", type: "sec", label: ":6379" },
+      { from: "order-ec2", to: "rabbitmq-1", type: "sec", label: ":5672" },
+      { from: "order-ec2", to: "db-router-1", type: "sec", label: ":6432/6433" },
+      { from: "db-router-1", to: "pg-1", type: "sec", label: ":5432/8008" },
+      { from: "pg-1", to: "etcd-3", type: "sec", label: ":2379/2380" },
+      { from: "ssm", to: "monitoring-1", type: "sec", label: "SSM Only" },
+    ],
+    hudActor: "Zero-Trust Perimeter",
+    hudBadge: "10 SGs 🔒",
+    hudHtml: `<strong>Stateful SGs:</strong> Strict SG-to-SG chain<br/><strong>Stateless NACLs:</strong> Subnet-level guard<br/><strong>Port 22 SSH:</strong> Closed everywhere!`,
+    caption: "Let us pause the customer story and inspect CloudMart's ten Security Groups. Notice every internal firewall rule references another Security Group ID — never wide IP ranges! Public ALB allows ports 80 and 443 from the internet. Web Tier allows port 80 ONLY from sg-public-alb. Internal ALB allows port 80 ONLY from Web and permitted App tiers. Application Tier allows 8001 to 8008 ONLY from sg-internal-alb. Redis allows 6379, RabbitMQ 5672, and DB Router 6432 and 6433 ONLY from sg-app-tier. PostgreSQL accepts 5432 and 8008 ONLY from DB Router and database peers. etcd restricts 2379 and 2380 to cluster members, and Monitoring accepts zero public inbound traffic. Remember: Security Groups are stateful (return traffic is auto-allowed), while subnet Network ACLs are stateless (both inbound and outbound rules are evaluated explicitly). And SSH port 22 is closed across the entire platform.",
+    hops: [
+      "sg-public-alb (80,443 ← 0.0.0.0/0) → sg-web-tier (80 ← sg-public-alb)",
+      "sg-internal-alb (80 ← sg-web-tier, sg-app-tier) → sg-app-tier (8001–8008 ← sg-internal-alb)",
+      "sg-redis (6379 ← sg-app-tier) | sg-rabbitmq (5672 ← sg-app-tier) | sg-db-router (6432,6433 ← sg-app-tier)",
+      "sg-postgres (5432,8008 ← sg-db-router, self) | sg-etcd (2379,2380 ← pg/self) | sg-monitoring (SSM only)"
+    ],
+    extraLabel: "Stateful Security Groups vs Stateless NACLs",
+    extraHtml: `<div>• <strong>Security Groups (Instance-level, Stateful):</strong> Allow rules only; return packets are automatically permitted.</div>
+      <div>• <strong>Network ACLs (Subnet-level, Stateless):</strong> Allow & explicit Deny rules evaluated in number order for both inbound and outbound traffic.</div>`,
+    featured: ["public-alb","internal-alb","db-router-1","pg-1","etcd-3","ssm"]
+  },
+  {
+    id: 16,
+    short: "16. Routes & NAT",
+    kicker: "Scene 16 · Route Tables, NAT Gateway & Free S3 Gateway Endpoint",
+    title: "Comparing Private Outbound Traffic: Ubuntu apt via NAT vs PG Backups via S3 Endpoint",
+    alexStep: "Toggle between Ubuntu Software Update (NAT Gateway) and PostgreSQL Backup (Free S3 Endpoint)!",
+    camera: { scale: 1.18, tx: -120, ty: -40, tilt: 6 },
+    interactive: "routing",
+    activeNodes: ["igw","nat-gw","product-ec2","pg-1","s3-endpoint","s3-bucket"],
+    flows: [
+      { from: "product-ec2", to: "nat-gw", type: "http", label: "0.0.0.0/0 → NAT" },
+      { from: "nat-gw", to: "igw", type: "http", label: "Ubuntu apt HTTPS" },
+      { from: "pg-1", to: "s3-endpoint", type: "ok", label: "S3 Prefix → $0" },
+      { from: "s3-endpoint", to: "s3-bucket", type: "ok", label: "Private Backbone" },
+    ],
+    hudActor: "VPC Route Tables",
+    hudBadge: "rt-public / rt-private",
+    hudHtml: `<strong>rt-public:</strong> 10.0.0.0/16 → local · 0.0.0.0/0 → IGW<br/><strong>rt-private:</strong> 10.0.0.0/16 → local · <strong>S3 pl → vpce</strong> · 0.0.0.0/0 → NAT`,
+    caption: "How does a packet inside cloudmart-vpc know where to go? Route tables! Every route table starts with 10.0.0.0/16 routed locally inside the VPC. In public subnets, 0.0.0.0/0 points to cloudmart-igw. In private subnets, 0.0.0.0/0 points to cloudmart-nat-a so an Ubuntu EC2 can pull security updates outbound — without ever becoming reachable from the public internet! AND look at the green route: a more specific S3 Prefix List route points directly to our FREE S3 Gateway VPC Endpoint. That means gigabytes of PostgreSQL backups bypass the NAT Gateway completely, saving NAT per-GB charges and staying strictly inside the AWS private network.",
+    hops: [
+      "rt-public: 10.0.0.0/16 → local | 0.0.0.0/0 → cloudmart-igw",
+      "rt-private: 10.0.0.0/16 → local | pl-s3 → Free S3 Gateway Endpoint | 0.0.0.0/0 → cloudmart-nat-a",
+      "Ubuntu apt update: product-ec2 → cloudmart-nat-a → cloudmart-igw (Outbound only!)",
+      "PostgreSQL backup: pg-1 → Free S3 Gateway Endpoint → Amazon S3 ($0 NAT transfer fee!)"
+    ],
+    extraLabel: "Longest Prefix Match Rule",
+    extraHtml: `<div>• Because the S3 Prefix List CIDR is more specific than <code>0.0.0.0/0</code>, AWS automatically routes all S3 traffic through the <strong>Free S3 Gateway Endpoint</strong> instead of the paid NAT Gateway!</div>`,
+    featured: ["nat-gw","igw","s3-endpoint","s3-bucket","pg-1"]
+  },
+  {
+    id: 17,
+    short: "17. S3 Backups & DR",
+    kicker: "Scene 17 · pgBackRest, Continuous WAL Archiving & Point-In-Time Recovery",
+    title: "pg-1 Primary → pgBackRest → Free S3 Endpoint → Encrypted ecommerce-pg-backups",
+    alexStep: "Watch continuous WAL archive segments and full/incremental backups flow privately into Amazon S3.",
+    camera: { scale: 1.4, tx: -120, ty: -235, tilt: 5 },
+    activeNodes: ["pg-1","pg-2","s3-endpoint","s3-bucket"],
+    flows: [
+      { from: "pg-1", to: "pg-2", type: "db", label: "Replication (HA)" },
+      { from: "pg-1", to: "s3-endpoint", type: "ok", label: "WAL + Full/Incr" },
+      { from: "s3-endpoint", to: "s3-bucket", type: "ok", label: "SSE Encrypted" },
+    ],
+    hudActor: "pgBackRest → S3",
+    hudBadge: "PITR Ready 💾",
+    hudHtml: `• Full + Differential/Incremental Backups<br/>• Continuous WAL Archiving<br/>• S3 Versioning + SSE Encryption<br/>• Auth: <code>CloudMartPostgresBackupRole</code>`,
+    caption: "Never confuse replication with backup! If someone accidentally runs DROP TABLE on pg-1, synchronous replication immediately copies that deletion to pg-2 in milliseconds. True disaster recovery comes from pgBackRest shipping full backups, incremental backups, and continuous WAL archive files through our Free S3 Gateway Endpoint into the encrypted, versioned Amazon S3 bucket ecommerce-pg-backups using a least-privilege IAM role. With WAL archiving plus base backups, engineers can execute Point-In-Time Recovery — rewinding the entire database to the exact second before an accidental deletion.",
+    hops: [
+      "pg-1 runs pgBackRest scheduled Full (weekly) + Diff/Incremental (daily) backups",
+      "archive_command continuously ships completed 16MB WAL segments to S3",
+      "Traffic flows privately via Free S3 Gateway Endpoint (zero NAT fees)",
+      "Amazon S3 enforces Block Public Access, Versioning, SSE Encryption & Retention Lifecycle"
+    ],
+    extraLabel: "Point-In-Time Recovery (PITR)",
+    extraHtml: `<div>• <strong>Replication = High Availability</strong> (survives hardware/AZ crash).</div>
+      <div>• <strong>pgBackRest + S3 = Disaster Recovery</strong> (survives accidental deletion, corruption, or full cluster loss via exact timestamp PITR restore).</div>`,
+    featured: ["pg-1","s3-endpoint","s3-bucket"]
+  },
+  {
+    id: 18,
+    short: "18. Monitoring",
+    kicker: "Scene 18 · Prometheus, Grafana & Alertmanager Observability",
+    title: "monitoring-1 Scrapes All 17 EC2s — Live PostgreSQL CPU Spike Alert Simulation",
+    alexStep: "Click 'Simulate PG CPU Spike' below to watch Prometheus detect high CPU and Alertmanager dispatch an alert!",
+    camera: { scale: 1.32, tx: -170, ty: -145, tilt: 4 },
+    interactive: "alert",
+    activeNodes: ["monitoring-1","web-1","product-ec2","order-ec2","redis-1","rabbitmq-1","db-router-1","pg-1","pg-2"],
+    flows: [
+      { from: "monitoring-1", to: "web-1", type: "sec", label: ":9100 Node" },
+      { from: "monitoring-1", to: "product-ec2", type: "sec", label: ":8003 /metrics" },
+      { from: "monitoring-1", to: "redis-1", type: "sec", label: ":9121 Redis" },
+      { from: "monitoring-1", to: "rabbitmq-1", type: "sec", label: ":15692 RMQ" },
+      { from: "monitoring-1", to: "db-router-1", type: "sec", label: ":8404 HAProxy" },
+      { from: "monitoring-1", to: "pg-1", type: "sec", label: ":9187 PG" },
+    ],
+    hudActor: "monitoring-1 (AZ-a)",
+    hudBadge: "ALL HEALTHY ✓",
+    hudHtml: `Prometheus <code>:9090</code> scraping 17 EC2s<br/>PG CPU: <strong class="text-emerald-400">24%</strong> · Rep Lag: <strong>0 ms</strong><br/>Grafana <code>:3001</code> · Alertmanager <code>:9093</code>`,
+    caption: "Inside sub-app-a sits monitoring-1 running Prometheus, Grafana, and Alertmanager. Every fifteen seconds, Prometheus pulls live telemetry across all seventeen EC2 instances: Node Exporter on port 9100 for CPU, memory, and disk; FastAPI /metrics on ports 8001 through 8008 for request rates, latency, and HTTP errors; Redis Exporter on 9121; RabbitMQ on 15692; HAProxy on 8404; and PostgreSQL Exporter on 9187. Grafana visualizes all of it on a unified dashboard. Try clicking Simulate PG CPU Spike to see Prometheus trigger a firing alert rule and hand it to Alertmanager for immediate email notification!",
+    hops: [
+      "Prometheus (:9090) scrapes Node (:9100), FastAPI (:8001–8008), Redis (:9121), RabbitMQ (:15692), HAProxy (:8404), PG (:9187)",
+      "Grafana (:3001) queries Prometheus PromQL for live CloudMart dashboards",
+      "Threshold Breach (e.g., PG CPU > 85% or Lag > 30s) → Alertmanager (:9093) sends email via AWS SES/SMTP"
+    ],
+    extraLabel: "Key Golden Signals Tracked",
+    extraHtml: `<div>• <strong>EC2:</strong> CPU, RAM, Disk I/O, availability.</div>
+      <div>• <strong>PostgreSQL:</strong> Primary/Replica role, replication lag, active connections, locks, deadlocks, WAL rate, backups.</div>
+      <div>• <strong>App/Cache/Queue:</strong> RPS, P95 latency, 4xx/5xx rates, Redis hit ratio, RabbitMQ queue depth & DLQ count.</div>`,
+    featured: ["monitoring-1","pg-1","redis-1","rabbitmq-1"]
+  },
+  {
+    id: 19,
+    short: "19. AWS SSM Access",
+    kicker: "Scene 19 · Zero-SSH Administration via AWS Systems Manager",
+    title: "Admin Engineer → SSM Session Manager → Port Forwarding to Grafana (localhost:3001)",
+    alexStep: "Watch how an engineer opens Grafana on private monitoring-1 without SSH port 22 or a bastion host.",
+    camera: { scale: 1.38, tx: -255, ty: 105, tilt: 4 },
+    activeNodes: ["ssm","nat-gw","monitoring-1","pg-1"],
+    flows: [
+      { from: "ssm", to: "monitoring-1", type: "sec", label: "SSM Tunnel :3001" },
+      { from: "monitoring-1", to: "nat-gw", type: "sec", label: "SSM Agent :443" },
+      { from: "monitoring-1", to: "ssm", type: "ok", label: "localhost:3001" },
+    ],
+    hudActor: "Admin PowerShell",
+    hudBadge: "NO SSH :22 🔒",
+    hudHtml: `<code class="text-[11px]">aws ssm start-session --target i-mon1<br/>--parameters portNumber=3001,localPortNumber=3001</code><br/>Open <strong>http://localhost:3001</strong> safely!`,
+    caption: "How does an engineer manage seventeen completely private EC2 instances or view Grafana if SSH port 22 is closed everywhere? AWS Systems Manager Session Manager! Every EC2 boots with an IAM instance profile granting AmazonSSMManagedInstanceCore. The local SSM Agent initiates an outbound HTTPS port 443 control channel through cloudmart-nat-a to AWS Systems Manager. The administrator authenticates via IAM and opens an encrypted Session Manager tunnel — forwarding monitoring-1 port 3001 directly to localhost:3001 on their laptop. Zero public IPs, zero bastion hosts, zero static SSH keys, and complete CloudTrail audit logging.",
+    hops: [
+      "EC2 SSM Agent establishes outbound-only HTTPS (:443) control channel via cloudmart-nat-a",
+      "Admin runs aws ssm start-session with AWS-StartPortForwardingSession (IAM verified)",
+      "Encrypted tunnel maps monitoring-1:3001 → Admin's http://localhost:3001",
+      "Same pattern works for any private microservice Swagger UI (e.g. product-ec2:8003/docs)!"
+    ],
+    extraLabel: "Why SSM Replaces Bastion Hosts & SSH Keys",
+    extraHtml: `<div>• <strong>Attack Surface = 0:</strong> Not a single inbound admin port exists anywhere in any Security Group.</div>
+      <div>• <strong>Full Auditability:</strong> Every session and command can be logged directly to AWS CloudTrail & CloudWatch Logs.</div>`,
+    featured: ["ssm","monitoring-1","nat-gw"]
+  },
+  {
+    id: 20,
+    short: "20. Grand Finale",
+    kicker: "Final Scene · Complete End-to-End Request Symphony",
+    title: "One Customer Click Across All 17 Dedicated EC2 Instances & AWS Tiers",
+    alexStep: "Zoom out to watch the full synchronized flow across networking, security, web, microservices, caching, messaging, DB HA, backups & monitoring!",
+    camera: { scale: 1.0, tx: 0, ty: 0, tilt: 7 },
+    activeNodes: ["browser","route53","igw","ssm","public-alb","nat-gw","web-1","web-2","internal-alb","auth-ec2","user-ec2","product-ec2","cart-ec2","order-ec2","inventory-ec2","payment-ec2","notification-ec2","redis-1","rabbitmq-1","monitoring-1","db-router-1","pg-1","pg-2","etcd-3","payment-gw","s3-endpoint","s3-bucket"],
+    flows: [
+      { from: "browser", to: "route53", type: "sec" },
+      { from: "route53", to: "igw", type: "http" },
+      { from: "igw", to: "public-alb", type: "http" },
+      { from: "public-alb", to: "web-1", type: "http" },
+      { from: "web-1", to: "internal-alb", type: "http" },
+      { from: "internal-alb", to: "product-ec2", type: "http" },
+      { from: "product-ec2", to: "redis-1", type: "ok" },
+      { from: "internal-alb", to: "order-ec2", type: "http" },
+      { from: "order-ec2", to: "inventory-ec2", type: "sec" },
+      { from: "order-ec2", to: "payment-ec2", type: "sec" },
+      { from: "payment-ec2", to: "payment-gw", type: "sec" },
+      { from: "order-ec2", to: "db-router-1", type: "db" },
+      { from: "db-router-1", to: "pg-1", type: "db" },
+      { from: "pg-1", to: "pg-2", type: "db" },
+      { from: "pg-2", to: "etcd-3", type: "sec" },
+      { from: "pg-1", to: "s3-endpoint", type: "ok" },
+      { from: "s3-endpoint", to: "s3-bucket", type: "ok" },
+      { from: "order-ec2", to: "rabbitmq-1", type: "async" },
+      { from: "rabbitmq-1", to: "notification-ec2", type: "async" },
+      { from: "monitoring-1", to: "pg-1", type: "sec" },
+      { from: "web-1", to: "browser", type: "ok" },
+    ],
+    hudActor: "CloudMart Architecture",
+    hudBadge: "COMPLETE ★",
+    hudHtml: `<strong>17 EC2s · 8 Microservices · 3 AZs</strong><br/>VPC · ALBs · Redis · RabbitMQ · PgBouncer · HAProxy · PG 16 · Patroni · etcd · S3 · Prometheus · SSM`,
+    caption: "One customer click may trigger dozens of coordinated operations across networking, security, web servers, microservices, caching, messaging and database infrastructure. This is CloudMart — a complete production-style AWS microservices platform.",
+    hops: [
+      "CUSTOMER → ROUTE 53 → IGW → PUBLIC ALB → WEB-1 / WEB-2 (NGINX → NEXT.JS → BFF)",
+      "→ INTERNAL ALB → 8 DEDICATED FASTAPI MICROSERVICES (:8001–:8008)",
+      "→ REDIS (:6379) & RABBITMQ (:5672) → PGBOUNCER (:6432/:6433) → HAPROXY (:5000/:5001)",
+      "→ POSTGRESQL 16 + PATRONI + 3-NODE ETCD QUORUM → S3 BACKUPS → ORDER CONFIRMATION → CUSTOMER"
+    ],
+    extraLabel: "Closing Statement",
+    extraHtml: `<div class="font-semibold italic">"One customer click may trigger dozens of coordinated operations across networking, security, web servers, microservices, caching, messaging and database infrastructure. This is CloudMart — a complete production-style AWS microservices platform."</div>`,
+    featured: ["public-alb","web-1","internal-alb","order-ec2","redis-1","rabbitmq-1","db-router-1","pg-1","etcd-3","monitoring-1"]
+  }
+];
+
+// ============================================================================
+// 4. STATE, ANIMATION LOOP, VOICE ENGINE & INTERACTIVE SIMULATIONS
+// ============================================================================
+let currentIdx = 0;
+let isPlaying = false;
+let voiceEnabled = true;
+let camera3D = true;
+let speed = 1.0;
+let autoTimer = null;
+let animFrame = null;
+let activeFlows = [];
+let simState = { redisMode: "hit", pg1Failed: false, routeMode: "both", cpuAlert: false };
+
+const svgWires = document.getElementById("wires-layer");
+const svgPackets = document.getElementById("packets-layer");
+const cameraRig = document.getElementById("camera-rig");
+
+function getIndianEnglishVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  return (
+    voices.find(v => /en[-_]IN/i.test(v.lang)) ||
+    voices.find(v => /india/i.test(v.name)) ||
+    voices.find(v => /en[-_]GB/i.test(v.lang)) ||
+    voices.find(v => /en/i.test(v.lang)) ||
+    null
+  );
+}
+
+function stopSpeech() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function speakCaption(text, onDone) {
+  stopSpeech();
+  if (!voiceEnabled || !("speechSynthesis" in window)) {
+    if (onDone) {
+      const estMs = Math.max(6500, Math.round((text.length * 48) / speed));
+      autoTimer = setTimeout(onDone, estMs);
+    }
+    return;
+  }
+  const utter = new SpeechSynthesisUtterance(text);
+  const v = getIndianEnglishVoice();
+  if (v) utter.voice = v;
+  utter.lang = v ? v.lang : "en-IN";
+  utter.rate = speed;
+  utter.pitch = 1.0;
+  utter.onend = () => {
+    if (isPlaying && onDone) {
+      autoTimer = setTimeout(onDone, 900);
+    }
+  };
+  utter.onerror = () => {
+    if (isPlaying && onDone) {
+      autoTimer = setTimeout(onDone, 5000);
+    }
+  };
+  window.speechSynthesis.speak(utter);
+}
+
+function bezierPath(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const bend = Math.abs(dx) > Math.abs(dy) ? -18 : 18;
+  const cx = mx + (Math.abs(dy) > 40 ? bend : 0);
+  const cy = my + (Math.abs(dx) > 40 ? bend : 0);
+  return { d: `M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`, a, b, cx, cy };
+}
+
+function pointOnQuad(p, t) {
+  const mt = 1 - t;
+  return {
+    x: mt * mt * p.a.x + 2 * mt * t * p.cx + t * t * p.b.x,
+    y: mt * mt * p.a.y + 2 * mt * t * p.cy + t * t * p.b.y,
+  };
+}
+
+function renderFlows(flows) {
+  svgWires.innerHTML = "";
+  svgPackets.innerHTML = "";
+  activeFlows = [];
+
+  flows.forEach((f, idx) => {
+    const a = COORDS[f.from];
+    const b = COORDS[f.to];
+    if (!a || !b) return;
+    const color = COLORS[f.type] || COLORS.http;
+    const geom = bezierPath(a, b);
+
+    const pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    pathEl.setAttribute("d", geom.d);
+    pathEl.setAttribute("fill", "none");
+    pathEl.setAttribute("stroke", color);
+    pathEl.setAttribute("stroke-width", "2.6");
+    pathEl.setAttribute("stroke-opacity", "0.78");
+    pathEl.setAttribute("class", "wire-active");
+    svgWires.appendChild(pathEl);
+
+    if (f.label) {
+      const mid = pointOnQuad(geom, 0.5);
+      const pill = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      const tw = f.label.length * 6.8 + 14;
+      pill.setAttribute("x", mid.x - tw / 2);
+      pill.setAttribute("y", mid.y - 11);
+      pill.setAttribute("width", tw);
+      pill.setAttribute("height", 19);
+      pill.setAttribute("rx", 9);
+      pill.setAttribute("fill", "#020617");
+      pill.setAttribute("fill-opacity", "0.9");
+      pill.setAttribute("stroke", color);
+      pill.setAttribute("stroke-width", "1.1");
+      svgWires.appendChild(pill);
+
+      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.setAttribute("x", mid.x);
+      txt.setAttribute("y", mid.y + 2.5);
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("fill", "#f8fafc");
+      txt.setAttribute("font-size", "12");
+      txt.setAttribute("font-weight", "700");
+      txt.textContent = f.label;
+      svgWires.appendChild(txt);
+    }
+
+    const halo = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    halo.setAttribute("r", "9");
+    halo.setAttribute("fill", color);
+    halo.setAttribute("fill-opacity", "0.35");
+    halo.setAttribute("filter", "url(#glowStrong)");
+    svgPackets.appendChild(halo);
+
+    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("r", "5");
+    dot.setAttribute("fill", "#ffffff");
+    dot.setAttribute("stroke", color);
+    dot.setAttribute("stroke-width", "2.8");
+    svgPackets.appendChild(dot);
+
+    activeFlows.push({ geom, dot, halo, phase: (idx * 0.21) % 1, rate: (0.0042 + (idx % 3) * 0.0007) });
+  });
+}
+
+function animatePackets() {
+  activeFlows.forEach(item => {
+    item.phase = (item.phase + item.rate * speed) % 1;
+    const pt = pointOnQuad(item.geom, item.phase);
+    item.dot.setAttribute("cx", pt.x);
+    item.dot.setAttribute("cy", pt.y);
+    item.halo.setAttribute("cx", pt.x);
+    item.halo.setAttribute("cy", pt.y);
+  });
+  animFrame = requestAnimationFrame(animatePackets);
+}
+
+function resetPgLabels() {
+  document.getElementById("pg1-title").textContent = "pg-1 (AZ-a) · PG 16 PRIMARY";
+  document.getElementById("pg1-sub").textContent = "Patroni :8008 · etcd-1 · 8 DBs";
+  document.getElementById("pg2-title").textContent = "pg-2 (AZ-b) · PG 16 SYNC STANDBY";
+  document.getElementById("pg2-sub").textContent = "Patroni :8008 · etcd-2 · Streaming";
+  document.getElementById("node-pg-1").classList.remove("node-failed");
+}
+
+function applyScene(idx, autoSpeak = false) {
+  clearTimeout(autoTimer);
+  currentIdx = Math.max(0, Math.min(SCENES.length - 1, idx));
+  const sc = SCENES[currentIdx];
+  resetPgLabels();
+
+  // Counter & Progress
+  document.getElementById("scene-counter").textContent = `SCENE ${String(sc.id).padStart(2, "0")} / ${SCENES.length}`;
+  document.getElementById("timeline-progress").style.width = `${((currentIdx + 1) / SCENES.length) * 100}%`;
+
+  // Headers & Narrative
+  document.getElementById("stage-scene-kicker").textContent = sc.kicker;
+  document.getElementById("stage-scene-title").textContent = sc.title;
+  document.getElementById("cinema-caption").textContent = sc.caption;
+  document.getElementById("hud-actor").textContent = sc.hudActor;
+  document.getElementById("hud-badge").textContent = sc.hudBadge;
+  document.getElementById("hud-body").innerHTML = sc.hudHtml;
+  document.getElementById("detail-alex-step").textContent = sc.alexStep;
+  document.getElementById("detail-extra-label").textContent = sc.extraLabel;
+  document.getElementById("detail-extra").innerHTML = sc.extraHtml;
+
+  // Hops
+  const hopsEl = document.getElementById("detail-hops");
+  hopsEl.innerHTML = sc.hops
+    .map((h, i) => `<div class="flex items-start gap-2 rounded-lg bg-[var(--content)] border border-[var(--border)] px-2.5 py-2"><span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-500 font-mono font-bold shrink-0">${i + 1}</span><span>${h}</span></div>`)
+    .join("");
+
+  // Featured component quick-inspect chips
+  const chipsEl = document.getElementById("detail-comp-chips");
+  chipsEl.innerHTML = sc.featured
+    .map(cid => `<button data-inspect="${cid}" class="px-2.5 py-1 rounded-full text-xs font-bold border border-[var(--border)] bg-[var(--content)] hover:border-amber-500 hover:text-amber-500 transition">${COMPONENTS[cid]?.name.split(" (")[0] || cid}</button>`)
+    .join("");
+  chipsEl.querySelectorAll("button").forEach(btn => {
+    btn.onclick = () => openInspector(btn.dataset.inspect);
+  });
+
+  // 3D Camera Transform
+  const cam = sc.camera;
+  const rx = camera3D ? cam.tilt : 0;
+  cameraRig.style.transform = `rotateX(${rx}deg) scale(${cam.scale}) translate(${cam.tx}px, ${cam.ty}px)`;
+
+  // Highlight active nodes
+  const activeSet = new Set(sc.activeNodes);
+  document.querySelectorAll(".node-box").forEach(el => {
+    const cid = el.dataset.comp;
+    el.classList.remove("node-active", "node-dimmed", "node-failed");
+    if (activeSet.has(cid)) {
+      el.classList.add("node-active");
+    } else {
+      el.classList.add("node-dimmed");
+    }
+  });
+
+  // Render flows + scene-specific interactive buttons
+  const actionsEl = document.getElementById("scene-actions");
+  actionsEl.innerHTML = "";
+
+  if (sc.interactive === "redis") {
+    simState.redisMode = "hit";
+    actionsEl.innerHTML = `
+      <button id="act-hit" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950">⚡ Situation A: Cache HIT</button>
+      <button id="act-miss" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">🔍 Situation B: Cache MISS (DB)</button>
+    `;
+    document.getElementById("act-hit").onclick = () => setRedisSim("hit");
+    document.getElementById("act-miss").onclick = () => setRedisSim("miss");
+    renderFlows(sc.flows);
+  } else if (sc.interactive === "failover") {
+    simState.pg1Failed = false;
+    actionsEl.innerHTML = `
+      <button id="act-crash" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-500 text-white">💥 Simulate pg-1 Failure</button>
+      <button id="act-recover" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">🔄 Rejoin pg-1 (pg_rewind)</button>
+    `;
+    document.getElementById("act-crash").onclick = () => setFailoverSim(true);
+    document.getElementById("act-recover").onclick = () => setFailoverSim(false);
+    renderFlows(sc.flows);
+  } else if (sc.interactive === "routing") {
+    actionsEl.innerHTML = `
+      <button id="act-nat" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-500 text-white">📦 Ubuntu apt (NAT)</button>
+      <button id="act-s3" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950">💾 PG Backup (S3 Endpoint)</button>
+    `;
+    document.getElementById("act-nat").onclick = () => setRouteSim("nat");
+    document.getElementById("act-s3").onclick = () => setRouteSim("s3");
+    renderFlows(sc.flows);
+  } else if (sc.interactive === "alert") {
+    actionsEl.innerHTML = `
+      <button id="act-spike" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-500 text-white">🔥 Simulate PG CPU 94% Spike</button>
+      <button id="act-calm" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]">✓ Normal State</button>
+    `;
+    document.getElementById("act-spike").onclick = () => setAlertSim(true);
+    document.getElementById("act-calm").onclick = () => setAlertSim(false);
+    renderFlows(sc.flows);
+  } else {
+    renderFlows(sc.flows);
+  }
+
+  // Highlight active scene pill in bottom timeline
+  document.querySelectorAll("[data-scene-pill]").forEach((p, pIdx) => {
+    if (pIdx === currentIdx) {
+      p.className = "shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 shadow transition";
+      p.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    } else {
+      p.className = "shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition";
+    }
+  });
+
+  if (autoSpeak || isPlaying) {
+    speakCaption(sc.caption, () => {
+      if (isPlaying && currentIdx < SCENES.length - 1) {
+        applyScene(currentIdx + 1, true);
+      } else if (currentIdx === SCENES.length - 1) {
+        setPlaying(false);
+      }
+    });
+  }
+}
+
+// ---- Interactive Scene Simulation Handlers ----
+function setRedisSim(mode) {
+  const hitBtn = document.getElementById("act-hit");
+  const missBtn = document.getElementById("act-miss");
+  if (mode === "hit") {
+    hitBtn.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950";
+    missBtn.className = "px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]";
+    document.getElementById("hud-badge").textContent = "CACHE HIT ⚡";
+    document.getElementById("hud-body").innerHTML = `<code>GET ecom:v1:products:list</code><br/>Found in <strong>redis-1 (:6379)</strong> in &lt;1 ms!<br/>PostgreSQL queries: <strong>0</strong>`;
+    document.getElementById("node-db-router-1").classList.add("node-dimmed");
+    document.getElementById("node-pg-2").classList.add("node-dimmed");
+    renderFlows(SCENES[4].flows);
+  } else {
+    missBtn.className = "px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-500 text-white";
+    hitBtn.className = "px-2.5 py-1 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--card)]";
+    document.getElementById("hud-badge").textContent = "CACHE MISS → DB";
+    document.getElementById("hud-body").innerHTML = `1. Redis MISS → Query <strong>:6433 RO</strong><br/>2. HAProxy :5001 → <strong>pg-2 Replica</strong><br/>3. Store result in Redis (TTL 120s) → Return!`;
+    document.getElementById("node-db-router-1").classList.remove("node-dimmed");
+    document.getElementById("node-db-router-1").classList.add("node-active");
+    document.getElementById("node-pg-2").classList.remove("node-dimmed");
+    document.getElementById("node-pg-2").classList.add("node-active");
+    renderFlows([
+      { from: "web-1", to: "internal-alb", type: "http" },
+      { from: "internal-alb", to: "product-ec2", type: "http" },
+      { from: "product-ec2", to: "redis-1", type: "fail", label: "MISS" },
+      { from: "product-ec2", to: "db-router-1", type: "db", label: "RO :6433" },
+      { from: "db-router-1", to: "pg-2", type: "db", label: "HAProxy :5001" },
+      { from: "pg-2", to: "product-ec2", type: "ok", label: "Rows" },
+      { from: "product-ec2", to: "redis-1", type: "ok", label: "SETEX TTL" },
+    ]);
+  }
+}
+
+function setFailoverSim(failed) {
+  if (failed) {
+    document.getElementById("node-pg-1").classList.add("node-failed");
+    document.getElementById("pg1-title").textContent = "pg-1 (AZ-a) · FAILED ❌";
+    document.getElementById("pg1-sub").textContent = "Lease Lost · Fencing Active";
+    document.getElementById("pg2-title").textContent = "pg-2 (AZ-b) · NEW PRIMARY ★";
+    document.getElementById("pg2-sub").textContent = "Promoted by Patroni (2/3 Quorum)";
+    document.getElementById("hud-badge").textContent = "FAILOVER LIVE 🔴→🟢";
+    document.getElementById("hud-body").innerHTML = `1. <strong>pg-1</strong> crashed in AZ-a!<br/>2. <strong>etcd-2 + etcd-3</strong> keep 2/3 quorum!<br/>3. Patroni promotes <strong>pg-2</strong> → HAProxy reroutes <code>:5000</code>!`;
+    renderFlows([
+      { from: "db-router-1", to: "pg-1", type: "fail", label: "Primary Down" },
+      { from: "pg-2", to: "etcd-3", type: "sec", label: "2/3 Quorum OK!" },
+      { from: "db-router-1", to: "pg-2", type: "ok", label: "NEW Primary :5000" },
+    ]);
+  } else {
+    resetPgLabels();
+    document.getElementById("hud-badge").textContent = "REJOINED ✓";
+    document.getElementById("hud-body").innerHTML = `<strong>pg-1</strong> rejoined cleanly via <code>pg_rewind</code>!<br/>Streaming replication healthy · Lag 0 ms.`;
+    renderFlows(SCENES[10].flows);
+  }
+}
+
+function setRouteSim(mode) {
+  if (mode === "nat") {
+    document.getElementById("hud-badge").textContent = "NAT EGRESS 📦";
+    document.getElementById("hud-body").innerHTML = `Ubuntu <code>apt upgrade</code> on product-ec2:<br/><code>0.0.0.0/0</code> → <strong>cloudmart-nat-a</strong> → <strong>IGW</strong>`;
+    renderFlows([
+      { from: "product-ec2", to: "nat-gw", type: "http", label: "0.0.0.0/0 → NAT" },
+      { from: "nat-gw", to: "igw", type: "http", label: "Outbound HTTPS :443" },
+      { from: "igw", to: "nat-gw", type: "ok", label: "Return Packages" },
+    ]);
+  } else {
+    document.getElementById("hud-badge").textContent = "FREE S3 ENDPOINT 💚";
+    document.getElementById("hud-body").innerHTML = `<code>pgBackRest</code> backup on pg-1:<br/><strong>S3 Prefix List</strong> → Free Gateway Endpoint → S3 (<strong>$0 NAT fee!</strong>)`;
+    renderFlows([
+      { from: "pg-1", to: "s3-endpoint", type: "ok", label: "S3 Prefix List" },
+      { from: "s3-endpoint", to: "s3-bucket", type: "ok", label: "Private AWS Backbone" },
+    ]);
+  }
+}
+
+function setAlertSim(spiking) {
+  if (spiking) {
+    document.getElementById("node-pg-1").classList.add("node-failed");
+    document.getElementById("hud-badge").textContent = "ALERT FIRING 🔥";
+    document.getElementById("hud-body").innerHTML = `<strong>pg-1 CPU: 94%</strong> (Threshold &gt; 85%)<br/>Prometheus fires <code>PostgresHighCPU</code><br/>Alertmanager → Admin Email via SES!`;
+    renderFlows([
+      { from: "pg-1", to: "monitoring-1", type: "fail", label: "CPU 94% Alert!" },
+      { from: "monitoring-1", to: "nat-gw", type: "async", label: "Alertmanager SES Email" },
+      { from: "monitoring-1", to: "ssm", type: "sec", label: "Grafana Red Panel" },
+    ]);
+  } else {
+    document.getElementById("node-pg-1").classList.remove("node-failed");
+    document.getElementById("hud-badge").textContent = "ALL HEALTHY ✓";
+    document.getElementById("hud-body").innerHTML = SCENES[17].hudHtml;
+    renderFlows(SCENES[17].flows);
+  }
+}
+
+// ============================================================================
+// 5. 9-POINT COMPONENT INSPECTOR
+// ============================================================================
+const compSelect = document.getElementById("sel-comp");
+Object.entries(COMPONENTS).forEach(([cid, c]) => {
+  const opt = document.createElement("option");
+  opt.value = cid;
+  opt.textContent = c.name;
+  compSelect.appendChild(opt);
+});
+
+function renderInspector(cid) {
+  const c = COMPONENTS[cid];
+  if (!c) return;
+  compSelect.value = cid;
+  const rows = [
+    ["1. What is this component?", c.q1],
+    ["2. Why is it present?", c.q2],
+    ["3. Where is it deployed?", c.q3],
+    ["4. Who sends requests to it?", c.q4],
+    ["5. Who receives requests from it?", c.q5],
+    ["6. Which port does it use?", c.q6],
+    ["7. What happens internally?", c.q7],
+    ["8. What happens if it fails?", c.q8],
+    ["9. How does it help CloudMart?", c.q9],
+  ];
+  document.getElementById("inspector-card").innerHTML = `
+    <div class="rounded-xl bg-amber-500/10 border border-amber-500/35 px-3 py-2 font-extrabold text-sm text-amber-500">${c.name}</div>
+    ${rows.map(([q, a]) => `
+      <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] px-3 py-2">
+        <div class="font-bold text-[var(--muted-foreground)]">${q}</div>
+        <div class="mt-0.5 leading-relaxed">${a}</div>
+      </div>
+    `).join("")}
+  `;
+}
+
+function switchTab(tab) {
+  const sBtn = document.getElementById("tab-scene");
+  const iBtn = document.getElementById("tab-inspector");
+  const sPanel = document.getElementById("panel-scene");
+  const iPanel = document.getElementById("panel-inspector");
+  if (tab === "scene") {
+    sBtn.className = "py-3 px-3 border-b-2 border-amber-500 text-amber-500";
+    iBtn.className = "py-3 px-3 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]";
+    sPanel.classList.remove("hidden");
+    iPanel.classList.add("hidden");
+  } else {
+    iBtn.className = "py-3 px-3 border-b-2 border-amber-500 text-amber-500";
+    sBtn.className = "py-3 px-3 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]";
+    iPanel.classList.remove("hidden");
+    sPanel.classList.add("hidden");
+  }
+}
+
+function openInspector(cid) {
+  renderInspector(cid);
+  switchTab("inspector");
+}
+
+// ============================================================================
+// 6. WIRE UP ALL CONTROLS & BOOTSTRAP
+// ============================================================================
+function setPlaying(val) {
+  isPlaying = val;
+  const btn = document.getElementById("btn-play");
+  if (isPlaying) {
+    btn.textContent = "⏸ Pause Documentary";
+    applyScene(currentIdx, true);
+  } else {
+    btn.textContent = "▶ Play Documentary";
+    clearTimeout(autoTimer);
+    stopSpeech();
+  }
+}
+
+document.getElementById("btn-play").onclick = () => setPlaying(!isPlaying);
+document.getElementById("btn-prev").onclick = () => {
+  clearTimeout(autoTimer);
+  applyScene(currentIdx - 1, isPlaying);
+};
+document.getElementById("btn-next").onclick = () => {
+  clearTimeout(autoTimer);
+  applyScene(currentIdx + 1, isPlaying);
+};
+document.getElementById("btn-voice").onclick = (e) => {
+  voiceEnabled = !voiceEnabled;
+  e.target.textContent = voiceEnabled ? "🔊 Voice (en-IN): ON" : "🔇 Captions Only";
+  if (!voiceEnabled) stopSpeech();
+};
+document.getElementById("btn-3d").onclick = (e) => {
+  camera3D = !camera3D;
+  e.target.textContent = camera3D ? "🎥 3D Cam: ON" : "🎥 3D Cam: Flat";
+  const cam = SCENES[currentIdx].camera;
+  cameraRig.style.transform = `rotateX(${camera3D ? cam.tilt : 0}deg) scale(${cam.scale}) translate(${cam.tx}px, ${cam.ty}px)`;
+};
+document.getElementById("sel-speed").onchange = (e) => {
+  speed = Number(e.target.value) || 1.0;
+};
+document.getElementById("tab-scene").onclick = () => switchTab("scene");
+document.getElementById("tab-inspector").onclick = () => switchTab("inspector");
+compSelect.onchange = (e) => renderInspector(e.target.value);
+
+// Click any SVG node to open its 9-point architectural breakdown
+document.querySelectorAll(".node-box").forEach(el => {
+  el.addEventListener("click", () => openInspector(el.dataset.comp));
+});
+
+// Build bottom 20-scene chapter scrubber
+const strip = document.getElementById("scene-strip");
+SCENES.forEach((sc, i) => {
+  const b = document.createElement("button");
+  b.setAttribute("data-scene-pill", String(i));
+  b.textContent = sc.short;
+  b.onclick = () => {
+    clearTimeout(autoTimer);
+    applyScene(i, isPlaying);
+  };
+  strip.appendChild(b);
+});
+
+// Keyboard shortcuts (Space = Play/Pause, Left/Right Arrows = Prev/Next)
+window.addEventListener("keydown", (e) => {
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+  if (e.key === "ArrowRight") applyScene(currentIdx + 1, isPlaying);
+  if (e.key === "ArrowLeft") applyScene(currentIdx - 1, isPlaying);
+  if (e.key === " ") { e.preventDefault(); setPlaying(!isPlaying); }
+});
+
+// Warm up speechSynthesis voices list in Chrome/Edge
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
+renderInspector("public-alb");
+applyScene(0, false);
+animatePackets();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+[Unit]
+Description=CloudMart Inventory Microservice (FastAPI :8006)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ecommerce-inventory
+Group=ecommerce-inventory
+WorkingDirectory=/opt/ecommerce/inventory-service
+EnvironmentFile=/etc/ecommerce/inventory-service.env
+ExecStart=/opt/ecommerce/inventory-service/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8006 --workers 2 --proxy-headers --forwarded-allow-ips='10.0.0.0/16'
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+StandardOutput=append:/var/log/ecommerce/inventory-service.log
+StandardError=append:/var/log/ecommerce/inventory-service.err.log
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/ecommerce
+
+[Install]
+WantedBy=multi-user.target
